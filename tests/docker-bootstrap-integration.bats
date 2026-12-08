@@ -43,7 +43,7 @@ services:
 YAML
 }
 
-@test "Minimus static and runtime fixtures pass while a vulnerable service fails" {
+@test "Hardened static and runtime fixtures pass while a vulnerable service fails" {
   cat >"$fixture/go.mod" <<'EOF'
 module example.invalid/docker-bootstrap-integration
 
@@ -66,8 +66,8 @@ func main() {
 }
 EOF
   cat >"$fixture/Dockerfile" <<'EOF'
-ARG GO_DEV_IMAGE=reg.mini.dev/go:1.25-dev
-ARG STATIC_IMAGE=reg.mini.dev/static:latest
+ARG GO_DEV_IMAGE=cgr.dev/chainguard/go:latest-dev
+ARG STATIC_IMAGE=cgr.dev/chainguard/static:latest
 FROM ${GO_DEV_IMAGE} AS build
 USER root
 WORKDIR /src
@@ -99,8 +99,8 @@ else:
     time.sleep(3600)
 EOF
   cat >"$fixture/Dockerfile" <<'EOF'
-ARG PYTHON_DEV_IMAGE=reg.mini.dev/python:3.13-dev
-ARG PYTHON_IMAGE=reg.mini.dev/python:3.13
+ARG PYTHON_DEV_IMAGE=cgr.dev/chainguard/python:latest-dev
+ARG PYTHON_IMAGE=cgr.dev/chainguard/python:latest
 FROM ${PYTHON_DEV_IMAGE} AS build
 USER root
 WORKDIR /build
