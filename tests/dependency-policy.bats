@@ -78,7 +78,6 @@ PATH="$mock_bin:$PATH"
 create_project() {
   project=$tmp/$1
   cp -R "$template" "$project"
-  chmod +x "$project"/scripts/*
   printf '%s\n' "$project"
 }
 

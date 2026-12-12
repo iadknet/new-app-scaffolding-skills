@@ -2,14 +2,14 @@
 
 load test_helper.bash
 
-@test "distribution quality" {
+@test "ShellCheck and actionlint pass for this repository and the template" {
 bats_require_minimum_version 1.14.0
 if [ "$(git rev-parse --is-inside-work-tree 2>/dev/null || :)" = true ]; then
   git diff --check
   git diff --cached --check
   repository_root=$(git rev-parse --show-toplevel)
   if git grep --untracked -F "$repository_root" -- .; then
-    printf 'distribution-quality: repository path leaked into a project file\n' >&2
+    printf 'quality: repository path leaked into a project file\n' >&2
     exit 1
   fi
 fi
@@ -17,7 +17,7 @@ fi
 actionlint=${AQUA_ROOT_DIR:-.tools/aqua}/bin/actionlint
 shellcheck=${AQUA_ROOT_DIR:-.tools/aqua}/bin/shellcheck
 if [ ! -x "$actionlint" ] || [ ! -x "$shellcheck" ]; then
-  printf 'distribution-quality: pinned quality tools are missing; run make setup\n' >&2
+  printf 'quality: pinned quality tools are missing; run make setup\n' >&2
   exit 1
 fi
 
@@ -27,5 +27,5 @@ find scripts template/scripts template/kits skills/docker-bootstrap/assets/scrip
     "$shellcheck" --shell=sh --external-sources "$script"
   done
 "$actionlint" -shellcheck="$shellcheck" .github/workflows/*.yml template/.github/workflows/*.yml
-printf 'Distribution quality validation passed.\n'
+printf 'Quality validation passed.\n'
 }

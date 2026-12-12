@@ -15,7 +15,7 @@ Use [GitHub private vulnerability reporting](https://github.com/iadknet/new-app-
 
 Include:
 
-- The affected commit, release, skill, or generated template.
+- The affected commit, release, skill, template file, or rendered project.
 - A concise description of the impact.
 - Safe reproduction steps or a minimal proof of concept.
 - Any known mitigations or workarounds.

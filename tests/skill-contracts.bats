@@ -23,7 +23,7 @@ frontmatter_value() {
   ' "$file"
 }
 
-@test "all distributed skills have valid identity and license metadata" {
+@test "all skills in the repository and the workflow kit have valid identity and license metadata" {
   find "$root/skills" "$root/template/kits" -name SKILL.md -type f | sort | while IFS= read -r skill; do
     name=$(frontmatter_value name "$skill")
     description=$(frontmatter_value description "$skill")

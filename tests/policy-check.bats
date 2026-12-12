@@ -10,11 +10,10 @@ project=$tmp/project
 template=$root/template
 
 cp -R "$template" "$project"
-chmod +x "$project"/scripts/*
 cd "$project"
 }
 
-@test "repository policy accepts the generated template" {
+@test "repository policy accepts the template's workflows and scripts" {
 scripts/policy-check
 }
 

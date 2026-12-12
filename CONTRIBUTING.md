@@ -20,7 +20,7 @@ or no) and runs each one's `make setup` and `make check`.
 - Keep changes focused and include tests for observable behavior.
 - Preserve support for both Ubuntu and macOS.
 - Keep GitHub Actions pinned to full commit SHAs with read-only permissions.
-- Update this README and the template's README when behavior changes.
+- Update the root README and `template/README.md.jinja` when behavior changes.
 - Record the commands run and their results in the pull request.
 
 Report suspected vulnerabilities through the private process in

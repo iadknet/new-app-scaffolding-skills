@@ -1,10 +1,10 @@
 name: Feature request
-description: Propose a focused improvement to a scaffold or its workflow.
+description: Propose a focused improvement to the template or a rendered project.
 title: "[Feature]: "
 labels: [enhancement]
 body:
   - type: dropdown
-    id: scaffold
+    id: area
     attributes:
       label: Affected area
       options:

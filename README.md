@@ -28,8 +28,15 @@ You need Git, Make, Copier, Docker Desktop and `sbx`.
 copier copy gh:iadknet/new-app-scaffolding-skills my-project
 cd my-project
 git init -b main && git add -A && git commit -m "chore: scaffold project"
-make sandbox
 ```
+
+Then follow the project's own README, the signing key first, before you run
+`make sandbox`: without that step a sandbox may be handed your everyday SSH
+keys.
+
+Copier renders the latest release tag. The template starts with `v0.2.0`;
+`v0.1.0` is the earlier shell-script design and cannot be rendered. Until
+`v0.2.0` is tagged, add `--vcs-ref <branch>`.
 
 The template has no tasks, migrations or Jinja extensions, so Copier never
 asks for `--trust`. It asks three questions:
