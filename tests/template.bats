@@ -63,7 +63,7 @@ assert_baseline() {
   assert_file SECURITY.md
   assert_file AGENTS.md
   assert_file .copier-answers.yml
-  [ ! -e CLAUDE.md ]
+  [ "$(cat CLAUDE.md)" = "@AGENTS.md" ]
   [ ! -e docs ]
 
   # The ruleset requires exactly the jobs CI defines.
