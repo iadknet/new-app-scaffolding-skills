@@ -1,0 +1,21 @@
+# One Copier template. It has no tasks, migrations or Jinja extensions, so
+# `copier copy` and `copier update` run without --trust.
+_subdirectory: template
+
+project_name:
+  type: str
+  help: Project name, for the README title and the project kit's display name
+  default: "{{ _folder_name }}"
+
+stack:
+  type: str
+  help: Language stack ("go" adds Go and golangci-lint to the pinned tools)
+  choices:
+    - none
+    - go
+  default: none
+
+workflow_kit:
+  type: bool
+  help: Add the optional workflow kit (PRD skills and scripts for the sandbox)?
+  default: false

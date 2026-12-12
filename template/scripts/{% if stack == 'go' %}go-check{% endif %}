@@ -1,0 +1,16 @@
+#!/bin/sh
+# The Go checks of `make check`: formatting, lint and tests.
+set -eu
+
+[ -f go.mod ] || {
+  printf 'go-check: no go.mod yet; run "go mod init <module path>". Skipping.\n'
+  exit 0
+}
+[ -n "$(go list ./...)" ] || {
+  printf 'go-check: no Go packages yet; skipping.\n'
+  exit 0
+}
+golangci-lint fmt --diff
+golangci-lint run ./...
+go test ./...
+printf 'Go checks passed.\n'

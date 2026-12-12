@@ -1,0 +1,42 @@
+#!/bin/sh
+# install-tools TOOLS_ROOT
+# Download every pinned tool into TOOLS_ROOT. The tool pins are this folder:
+# aqua.yaml and its checksum file for the aqua tools, and the version below
+# for the skill scanner. `make setup` runs this with .tools; the kit's image
+# build runs it with /opt/project-tools.
+set -eu
+
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+[ $# -eq 1 ] || { printf 'usage: install-tools TOOLS_ROOT\n' >&2; exit 2; }
+mkdir -p "$1"
+root=$(CDPATH='' cd -- "$1" && pwd -P)
+
+skill_scanner_version=2.0.13
+
+command -v aqua >/dev/null 2>&1 || {
+  printf 'install-tools: aqua is required; see the README for host setup\n' >&2
+  exit 1
+}
+
+AQUA_CONFIG=$here/aqua.yaml
+AQUA_ROOT_DIR=$root/aqua
+AQUA_ENFORCE_CHECKSUM=true
+AQUA_ENFORCE_REQUIRE_CHECKSUM=true
+export AQUA_CONFIG AQUA_ROOT_DIR AQUA_ENFORCE_CHECKSUM AQUA_ENFORCE_REQUIRE_CHECKSUM
+aqua install
+PATH=$AQUA_ROOT_DIR/bin:$PATH
+export PATH
+
+UV_TOOL_DIR=$root/uv-tools
+UV_TOOL_BIN_DIR=$root/bin
+UV_PYTHON_INSTALL_DIR=$root/uv-python
+export UV_TOOL_DIR UV_TOOL_BIN_DIR UV_PYTHON_INSTALL_DIR
+
+if [ -x "$root/bin/skill-scanner" ] &&
+  LITELLM_LOCAL_MODEL_COST_MAP=True ORT_DISABLE_TELEMETRY=1 "$root/bin/skill-scanner" --version 2>/dev/null |
+  grep -Fq "skill-scanner $skill_scanner_version"; then
+  printf 'Cisco AI Skill Scanner %s is already installed.\n' "$skill_scanner_version"
+else
+  uv tool install "cisco-ai-skill-scanner==$skill_scanner_version" \
+    --python 3.12 --managed-python --no-progress --exclude-newer '7 days'
+fi
