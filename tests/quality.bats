@@ -21,7 +21,7 @@ if [ ! -x "$actionlint" ] || [ ! -x "$shellcheck" ]; then
   exit 1
 fi
 
-find scripts template/scripts template/kits skills/docker-bootstrap/assets/scripts tests/fixtures/docker-bootstrap \
+find scripts template/scripts template/kits skills/docker-bootstrap/assets/scripts tests/fixtures/docker-bootstrap tests/fixtures/sandbox-simulation \
   -type f -perm -111 -print |
   while IFS= read -r script; do
     "$shellcheck" --shell=sh --external-sources "$script"

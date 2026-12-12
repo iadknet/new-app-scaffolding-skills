@@ -6,7 +6,7 @@ export AQUA_ENFORCE_CHECKSUM := true
 export AQUA_ENFORCE_REQUIRE_CHECKSUM := true
 export PATH := $(AQUA_ROOT_DIR)/bin:$(PATH)
 
-.PHONY: help setup require-bats project-precommit quality skill-check check test test-docker-integration changelog release-check
+.PHONY: help setup require-bats project-precommit quality skill-check check test test-docker-integration test-sandbox-simulation changelog release-check
 
 BATS := $(AQUA_ROOT_DIR)/bin/bats
 
@@ -38,6 +38,9 @@ test: require-bats ## Render all four answer sets, run each one's make check, an
 
 test-docker-integration: require-bats ## Opt in with RUN_DOCKER_BOOTSTRAP_INTEGRATION=1 to exercise Docker and Trivy.
 	@$(BATS) tests/docker-bootstrap-integration.bats
+
+test-sandbox-simulation: require-bats ## Opt in with RUN_SANDBOX_SIMULATION=1 to build the kit images and replay the sandbox flow in Docker.
+	@$(BATS) tests/sandbox-simulation.bats
 
 changelog: ## Generate a release section. Set VERSION=v<major>.<minor>.<patch>.
 	@scripts/changelog "$(VERSION)"
