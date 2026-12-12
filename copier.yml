@@ -1,6 +1,9 @@
 # One Copier template. It has no tasks, migrations or Jinja extensions, so
 # `copier copy` and `copier update` run without --trust.
 _subdirectory: template
+# Projects edit their agent rules; an update must not overwrite them.
+_skip_if_exists:
+  - AGENTS.md
 
 project_name:
   type: str

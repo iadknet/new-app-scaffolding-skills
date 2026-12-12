@@ -8,8 +8,8 @@ license: MIT
 
 Make the repository understandable, usable, and welcoming to an outsider while
 preserving its established documentation and project workflow. This skill may
-directly edit the narrow documentation and community-file scope allowed by
-`AGENTS.md`; it does not replace the PRD workflow for product or engineering
+directly edit the narrow documentation and community-file scope described
+below; it does not replace the PRD workflow for product or engineering
 work.
 
 ## Inspect and decide

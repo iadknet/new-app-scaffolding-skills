@@ -16,7 +16,7 @@
 *.swp
 *.tmp
 
-# Common generated outputs; refine after stack selection
+# Common build outputs
 coverage/
 dist/
 build/

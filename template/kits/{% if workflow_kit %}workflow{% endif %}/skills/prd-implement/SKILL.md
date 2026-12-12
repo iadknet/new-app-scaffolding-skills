@@ -30,8 +30,8 @@ route to `$prd-review` or `$prd-create` instead of starting code changes.
 6. Use `$prd-review` for the final-code gate. Address P1/P2 findings and rerun
    affected verification after review-driven changes. This review does not change
    the PRD readiness `Review Count`.
-7. Run `make check`. When final review has passed and validation confirms complete
-   state, run `prd-archive <slug>`.
+7. Run `make check` and `prd-check`. When final review has passed and both
+   confirm complete state, run `prd-archive <slug>`.
 
 Do not archive manually, skip dependencies, or conceal follow-up debt in order to
 declare completion.

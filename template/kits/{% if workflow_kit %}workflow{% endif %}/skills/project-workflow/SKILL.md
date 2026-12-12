@@ -25,5 +25,5 @@ phase reveals a material mismatch, move back to the appropriate earlier skill an
 preserve truthful statuses and checkboxes.
 
 The inline readiness status, three-review cap, documentation synchronization
-gate, and 750-line limit are hard gates enforced by `prd-check`; do not
-bypass them.
+gate, and 750-line limit are hard gates checked by `prd-check`. Nothing runs
+it for you: run it before each hand-off and do not bypass it.
