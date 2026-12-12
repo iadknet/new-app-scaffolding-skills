@@ -10,7 +10,7 @@ project=$tmp/project
 
 mkdir -p "$project/scripts" "$project/.tools/bin" "$project/skills/example" \
   "$project/.agents/skills/example"
-cp "$root/skills/agent-project-scaffold/assets/template/scripts/skill-check" \
+cp "$root/template/scripts/skill-check" \
   "$project/scripts/skill-check"
 chmod +x "$project/scripts/skill-check"
 }

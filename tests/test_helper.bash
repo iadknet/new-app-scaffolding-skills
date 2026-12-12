@@ -29,3 +29,11 @@ assert_failure() {
     return 1
   }
 }
+
+# render_project DEST STACK WORKFLOW_KIT: render the template with Copier, as
+# a user would, without --trust. --vcs-ref HEAD takes the working tree, not
+# the latest release tag.
+render_project() {
+  "$(repo_root)/.tools/bin/copier" copy --quiet --vcs-ref HEAD --defaults \
+    -d stack="$2" -d workflow_kit="$3" "$(repo_root)" "$1"
+}

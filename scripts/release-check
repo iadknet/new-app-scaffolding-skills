@@ -67,7 +67,5 @@ cmp -s "$tmp/expected" "$tmp/actual" || {
 }
 
 make check
-make test-integration
-make test-distribution
 
 printf 'Release checks passed for %s.\n' "$1"

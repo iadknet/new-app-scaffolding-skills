@@ -6,7 +6,9 @@ setup() {
 bats_require_minimum_version 1.14.0
 root=$(repo_root)
 tmp="$BATS_TEST_TMPDIR"
-template=$root/skills/agent-project-scaffold/assets/template
+template=$root/template
+# The checks run tools through aqua; make sets this in a rendered project.
+export AQUA_CONFIG=$root/aqua.yaml
 mock_bin=$tmp/mock-bin
 mkdir "$mock_bin"
 

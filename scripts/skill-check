@@ -18,7 +18,7 @@ if [ ! -x "$scanner" ]; then
 fi
 
 roots_found=0
-for skill_root in skills .agents/skills .claude/skills; do
+for skill_root in skills template/kits/*/skills; do
   [ -d "$skill_root" ] || continue
   roots_found=1
   LITELLM_LOCAL_MODEL_COST_MAP=True ORT_DISABLE_TELEMETRY=1 \

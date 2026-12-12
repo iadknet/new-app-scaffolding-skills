@@ -8,7 +8,7 @@ root=$(repo_root)
 tmp="$BATS_TEST_TMPDIR"
 project=$tmp/project
 mkdir -p "$project/scripts" "$project/.tools/aqua/bin"
-cp "$root/skills/agent-project-scaffold/assets/template/scripts/dependency-audit" \
+cp "$root/template/scripts/dependency-audit" \
   "$project/scripts/dependency-audit"
 chmod +x "$project/scripts/dependency-audit"
 }
