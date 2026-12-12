@@ -14,9 +14,9 @@ help: ## Show development targets.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 setup: ## Install the pinned tools and the Git pre-commit hook.
+	@install -m 0755 scripts/pre-commit-hook "$$(git rev-parse --git-path hooks)/pre-commit"
 	@aqua install
 	@scripts/install-python-tools
-	@install -m 0755 scripts/pre-commit-hook "$$(git rev-parse --git-path hooks)/pre-commit"
 	@printf 'Setup complete.\n'
 
 require-bats:
@@ -26,7 +26,7 @@ project-precommit: ## Run the checks of the Git pre-commit hook.
 	@scripts/project-precommit
 
 quality: require-bats ## Run ShellCheck and actionlint over this repository and the template.
-	@$(BATS) tests/distribution-quality.bats
+	@$(BATS) tests/quality.bats
 
 skill-check: ## Scan all repository skills for high-severity security findings.
 	@scripts/skill-check

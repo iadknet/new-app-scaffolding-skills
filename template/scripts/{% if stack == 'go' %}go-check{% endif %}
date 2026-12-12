@@ -6,7 +6,8 @@ set -eu
   printf 'go-check: no go.mod yet; run "go mod init <module path>". Skipping.\n'
   exit 0
 }
-[ -n "$(go list ./...)" ] || {
+packages=$(go list ./...)
+[ -n "$packages" ] || {
   printf 'go-check: no Go packages yet; skipping.\n'
   exit 0
 }

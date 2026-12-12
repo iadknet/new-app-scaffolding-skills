@@ -108,7 +108,7 @@ assert_baseline() {
   done
   run make --no-print-directory --dry-run sandbox
   assert_success
-  [[ "$output" = *"--clone --skills off --kit kits/project --kit kits/workflow docker.io/sbx/claude@sha256:"* ]]
+  [[ "$output" = *"--clone --skills off --kit ./kits/project --kit ./kits/workflow "$AGENT_KIT""* ]]
 }
 
 @test "stack go adds Go and golangci-lint to the one pin list" {
@@ -130,10 +130,10 @@ assert_baseline() {
   cd "$PROJECT"
   run make --no-print-directory --dry-run SANDBOX=demo sandbox-fetch
   assert_success
-  [[ "$output" = *"git fetch sandbox-demo"* ]]
+  [[ "$output" = *'git fetch "sandbox-$SANDBOX"'* ]]
   run make --no-print-directory --dry-run SANDBOX=demo BRANCH=feat/x sandbox-review
   assert_success
-  [[ "$output" = *"git diff main...refs/sandboxes/demo/feat/x"* ]]
+  [[ "$output" = *'git diff "$BASE...refs/sandboxes/$SANDBOX/$BRANCH"'* ]]
   run make --no-print-directory SANDBOX=demo sandbox-review
   assert_failure
 }

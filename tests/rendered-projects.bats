@@ -42,6 +42,8 @@ check_answer_set() {
   git add -A
   run git commit -m 'feat: add a skill'
   assert_failure
+  # The skill scanner, not another check, is what refused it.
+  [[ "$output" = *"[FAIL] malicious-fixture"* ]]
   [ "$(git rev-list --count HEAD)" -eq 1 ]
 }
 
@@ -84,6 +86,11 @@ check_answer_set() {
   [[ "$output" = *"Go checks passed."* ]]
 
   printf 'package probe\n\nimport "testing"\n\nfunc TestAnswer(t *testing.T) {\n\tt.Fatal("always")\n}\n' >probe_test.go
+  run make --no-print-directory -f Makefile -f "$ROOT/tests/fixtures/go-version.mk" go-check
+  assert_failure
+
+  # A module Go cannot load is a failure, not "no packages yet".
+  printf 'module bad path!\n' >go.mod
   run make --no-print-directory -f Makefile -f "$ROOT/tests/fixtures/go-version.mk" go-check
   assert_failure
 }
