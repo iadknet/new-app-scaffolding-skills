@@ -32,10 +32,12 @@ The agent starts from the last commit, so commit before you create a sandbox.
 {%- if stack == 'go' %}
 
 This project uses Go. Go and golangci-lint are pinned in
-`kits/project/aqua.yaml`. Create the module once, in the sandbox or on a host
-that ran `make setup`:
+`kits/project/aqua.yaml` and installed in `.tools/aqua/bin`, which only `make`
+puts on `PATH`. Create the module once, in the sandbox or on a host that ran
+`make setup`, from the project folder:
 
 ```sh
+export AQUA_CONFIG="$PWD/kits/project/aqua.yaml" AQUA_ROOT_DIR="$PWD/.tools/aqua" PATH="$PWD/.tools/aqua/bin:$PATH"
 go mod init <module path>
 ```
 
@@ -83,7 +85,9 @@ New ruleset → Import a ruleset**, or
 gh api --method POST repos/<owner>/<repository>/rulesets --input .github/rulesets/main.json
 ```
 
-From then on `main` takes changes through a pull request whose checks passed.
+From then on GitHub updates `main` only with commits on which both CI jobs
+passed, so changes go through a branch or pull request first. Not checked:
+whether GitHub enforces rulesets on a private repository of a free account.
 
 ## The sandbox
 
@@ -117,7 +121,7 @@ The agent cannot push. Two commands bring its work to you:
 
 ```sh
 make sandbox-fetch                    # start the sandbox if needed, fetch, list its branches
-make sandbox-review BRANCH=<name>     # commits with signatures, then the diff against main
+make sandbox-review BRANCH=<name>     # a listed branch: commits with signatures, then the diff against main
 ```
 
 Neither checks anything out. Review the diff before you do: checking the
