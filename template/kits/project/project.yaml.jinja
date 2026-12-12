@@ -1,7 +1,7 @@
 # syntax=docker/sandbox-kit:3
 schemaVersion: "3"
 kind: mixin
-displayName: {{ project_name }} project kit
+displayName: {{ (project_name ~ " project kit") | tojson }}
 description: Pinned tools from the kit image, make setup in the clone, and signed commits
 
 capabilities:
