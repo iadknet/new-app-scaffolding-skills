@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en" data-register="blueprint">
+<head>
+<title>Code leaves the sandbox only when the owner fetches it</title>
+<link rel="stylesheet" href="kit.css" data-ve-kit>
+<style>
+.places{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-5)}
+.places>div{border-top:1px solid var(--border-bright);padding-top:var(--s-3)}
+.places h3{margin:0 0 var(--s-2)}
+.places ul{margin:0;padding-left:var(--s-4)}
+.places li{margin-bottom:var(--s-2)}
+.places code{overflow-wrap:anywhere}
+.ve-table code{white-space:nowrap}
+@media (max-width:900px){.places{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:540px){.places{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav class="ve-toc" aria-label="Sections"><div><a href="#places">Places</a><a href="#repo">Repository</a><a href="#crossings">Crossings</a><a href="#checks">Checks</a></div><span class="pos"></span></nav>
+<main>
+  <header>
+    <p class="eyebrow">Scaffolding redesign · boundary map</p>
+    <h1>Code leaves the sandbox only when the owner fetches it</h1>
+    <p class="lead">The agent works on its own clone, with tools from an image and a key that can only sign. <b>It holds no GitHub credential</b>, so it cannot push.</p>
+    <p class="meta">Current design · 12 Dec 2026 · design only, nothing is built yet</p>
+  </header>
+
+  <figure id="map">
+    <div class="frame"><svg class="ve-svg" viewBox="0 0 1130 700" aria-label="Boundary map. GitHub holds the repository and CI. The host holds the owner's checkout, the kit image build and the SSH agent. The sandbox, inside the host, holds the agent, its clone, and the tools from the kit image. The template repository and the internet sit outside.">
+      <rect class="ve-bnd" x="30" y="24" width="500" height="112"/>
+      <text class="ve-bnd-t" x="42" y="42">GITHUB</text>
+      <rect class="ve-bnd" x="270" y="176" width="830" height="400"/>
+      <text class="ve-bnd-t" x="282" y="194">HOST · the owner’s Mac</text>
+      <rect class="ve-bnd" x="640" y="200" width="440" height="356"/>
+      <text class="ve-bnd-t" x="652" y="218">SANDBOX · sbx microVM</text>
+
+      <path class="ve-e" data-ref="ci" d="M350 88H210"/>
+      <text class="ve-el" x="280" y="79">runs on push</text>
+      <path class="ve-e" data-ref="render" d="M210 264H350"/>
+      <text class="ve-el" x="280" y="255">copier renders</text>
+      <path class="ve-e" data-ref="download" d="M210 384H350"/>
+      <text class="ve-el" x="280" y="375">pulls tools</text>
+      <path class="ve-e" data-ref="build" d="M430 292V356"/>
+      <text class="ve-el r" x="440" y="329">builds kit</text>
+      <path class="ve-e" data-ref="clone" d="M510 252H670"/>
+      <text class="ve-el" x="575" y="243">clones</text>
+      <path class="ve-e is-hot" data-ref="fetch" d="M670 278H510"/>
+      <text class="ve-el" x="575" y="297">owner fetches</text>
+      <path class="ve-e" data-ref="ship" d="M510 384H670"/>
+      <text class="ve-el" x="575" y="375">ships tools</text>
+      <path class="ve-e" data-ref="sign" d="M510 504H960V292"/>
+      <text class="ve-el" x="575" y="495">signs commits</text>
+      <path class="ve-e" d="M900 264H830"/>
+      <text class="ve-el" x="865" y="255">commits</text>
+      <path class="ve-e" d="M750 356V292"/>
+      <text class="ve-el r" x="760" y="329">make setup links</text>
+      <path class="ve-e" data-ref="proxy" d="M1020 292V622"/>
+      <text class="ve-el l" x="1010" y="604">via sbx proxy</text>
+      <path class="ve-e" data-ref="push" d="M430 236V116"/>
+      <text class="ve-el r" x="440" y="160">owner pushes</text>
+      <path class="ve-e" data-ref="block" d="M750 236V88H510"/>
+      <text class="ve-el" x="640" y="79">cannot push</text>
+      <text class="ve-x" x="750" y="156">✕</text>
+      <text class="ve-tag risk" x="766" y="160">no GitHub credential</text>
+
+      <g class="ve-n" data-ref="ci"><rect class="sh" x="50" y="60" width="160" height="56"/><text x="130" y="80">CI</text><text class="sub" x="130" y="98">runs the checks</text></g>
+      <g class="ve-n" data-ref="push"><rect class="sh" x="350" y="60" width="160" height="56"/><text x="430" y="80">Repository</text><text class="sub" x="430" y="98">main requires CI</text></g>
+
+      <g class="ve-n" data-ref="render"><text class="ve-kind" x="130" y="226">TEMPLATE REPOSITORY</text><rect class="sh" x="50" y="236" width="160" height="56"/><text x="130" y="256">Copier template</text><text class="sub" x="130" y="274">questions, no tasks</text></g>
+      <g class="ve-n" data-ref="download"><text class="ve-kind" x="130" y="346">INTERNET</text><rect class="sh" x="50" y="356" width="160" height="56"/><text x="130" y="376">Tool sources</text><text class="sub" x="130" y="394">GitHub · PyPI</text></g>
+
+      <g class="ve-n"><rect class="sh" x="350" y="236" width="160" height="56"/><text x="430" y="256">Project checkout</text><text class="sub" x="430" y="274">the owner’s copy</text></g>
+      <g class="ve-n" data-ref="build"><rect class="sh" x="350" y="356" width="160" height="56"/><text x="430" y="376">Kit image build</text><text class="sub" x="430" y="394">Docker Desktop</text></g>
+      <g class="ve-n" data-ref="sign"><rect class="sh" x="350" y="476" width="160" height="56"/><text x="430" y="496">SSH agent</text><text class="sub" x="430" y="514">signing-only key</text></g>
+
+      <g class="ve-n is-key" data-ref="fetch"><rect class="sh" x="670" y="236" width="160" height="56"/><text x="750" y="256">Agent’s clone</text><text class="sub" x="750" y="274">branch and hook</text></g>
+      <g class="ve-n"><rect class="sh" x="900" y="236" width="160" height="56"/><text x="980" y="256">Agent</text><text class="sub" x="980" y="274">claude/codex/pi</text></g>
+      <g class="ve-n" data-ref="ship"><rect class="sh" x="670" y="356" width="160" height="56"/><text x="750" y="376">Tools</text><text class="sub" x="750" y="394">from the kit image</text></g>
+
+      <g class="ve-n" data-ref="proxy"><rect class="sh" x="940" y="622" width="160" height="56"/><text x="1020" y="642">Internet</text><text class="sub" x="1020" y="660">default policy</text></g>
+    </svg></div>
+    <figcaption><span class="fig-n"></span>The sandbox receives a clone, the tools and signatures. It gives back one thing: a branch that the owner fetches.</figcaption>
+  </figure>
+
+  <section id="places">
+    <div class="sec-head"><p class="ve-label caps">Places</p><h2>Each place holds one kind of thing</h2></div>
+    <div class="places">
+      <div>
+        <h3>Template repository</h3>
+        <ul>
+          <li>The Copier template and its two questions: stack (none or Go) and workflow kit (yes or no).</li>
+          <li>Tagged releases, which <code>copier update</code> needs.</li>
+          <li>Its own CI, which renders each answer set and runs the result’s checks.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Host</h3>
+        <ul>
+          <li>Git, Make, Copier, <code>sbx</code> and Docker Desktop.</li>
+          <li>The kit image, built from <code>kits/project/</code> when a sandbox is created.</li>
+          <li>The SSH agent that holds the signing-only key.</li>
+          <li>The owner’s GitHub login. It stays here.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Sandbox</h3>
+        <ul>
+          <li>The agent, from Docker’s pinned kit.</li>
+          <li>A clone of the repository, where the agent commits.</li>
+          <li>The tools, linked into the clone by <code>make setup</code>.</li>
+          <li>The commit hook, which runs <code>make project-precommit</code>. The skill scanner is one of its checks.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>GitHub</h3>
+        <ul>
+          <li>The repository and its <code>main</code> ruleset.</li>
+          <li>CI, which runs the same checks, the skill scanner included.</li>
+          <li>Dependabot for Actions.</li>
+          <li>The public half of the signing key, registered for signing only.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="repo">
+    <div class="sec-head"><p class="ve-label caps">Repository</p><h2>One repository is read in three places</h2></div>
+    <p>Copier renders every file below. A file stays in the repository when something outside the sandbox reads it.</p>
+    <div class="ve-table"><table>
+      <thead><tr><th>Path</th><th>Holds</th><th>Host</th><th>Sandbox</th><th>GitHub</th></tr></thead>
+      <tbody>
+        <tr><td><code>Makefile</code></td><td>The commands: <code>setup</code>, <code>check</code>, <code>sandbox</code>, fetch and review</td><td>creates the sandbox, fetches the branch</td><td>runs <code>make setup</code> and the hook</td><td>—</td></tr>
+        <tr><td><code>scripts/</code></td><td>The checks: policy, quality, secrets, dependencies, skills</td><td>— <small>unless the owner also commits here; open</small></td><td>the commit hook runs them</td><td>CI runs them</td></tr>
+        <tr><td><code>kits/project/</code></td><td>Kit descriptor, Dockerfile, tool download script, signing setup</td><td><code>sbx</code> builds the image from it</td><td>its install hook links the tools and runs <code>make setup</code></td><td>—</td></tr>
+        <tr><td><code>aqua.yaml</code> <small>and checksums</small></td><td>The one list of pinned tools <small>its folder is not final</small></td><td>read at image build</td><td><code>make setup</code> checks the tools against it</td><td>CI installs from it</td></tr>
+        <tr><td><code>kits/workflow/</code> <small>optional</small></td><td>Five workflow skills and the PRD scripts</td><td>passed to <code>sbx</code> with <code>--kit</code></td><td>the agent loads the skills</td><td>the skill scanner checks them</td></tr>
+        <tr><td><code>.github/</code></td><td>CI workflows, Dependabot, the <code>main</code> ruleset file</td><td>the owner imports the ruleset once</td><td>—</td><td>runs CI; the ruleset requires it</td></tr>
+        <tr><td><code>.copier-answers.yml</code></td><td>The answers Copier needs for an update</td><td><code>copier update</code> reads it</td><td>—</td><td>—</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="crossings">
+    <div class="sec-head"><p class="ve-label caps">Crossings</p><h2>Eight crossings are open and one is blocked</h2></div>
+    <p>Point at a row to find its arrow in <a href="#map"></a>.</p>
+    <div class="ve-table"><table>
+      <thead><tr><th>From → to</th><th>What crosses</th><th>What limits it</th><th></th></tr></thead>
+      <tbody>
+        <tr data-ref="render"><td>Template → project</td><td>Rendered files, by <code>copier copy</code> and <code>copier update</code></td><td>The template runs no tasks, so Copier needs no <code>--trust</code>.</td><td></td></tr>
+        <tr data-ref="download"><td>Internet → host</td><td>The pinned tools, when the kit image is built</td><td>Version pins, checksums and aqua’s attestation checks. This build runs outside the <code>sbx</code> proxy.</td><td></td></tr>
+        <tr data-ref="clone"><td>Host → sandbox</td><td>A clone of the repository</td><td>The sandbox cannot write to the owner’s checkout.</td><td></td></tr>
+        <tr data-ref="ship"><td>Host → sandbox</td><td>The kit image, with the tools in it</td><td>Built only from <code>kits/project/</code>.</td><td></td></tr>
+        <tr data-ref="sign"><td>Host → sandbox</td><td>Signatures for the agent’s commits</td><td>The SSH agent holds only this key, and GitHub accepts it for signing only.</td><td><span class="chip warn">owner sets up</span></td></tr>
+        <tr data-ref="proxy"><td>Sandbox → internet</td><td>Outbound requests</td><td>The <code>sbx</code> proxy, under Docker’s default policy. A kit adds only hosts the default lacks.</td><td></td></tr>
+        <tr data-ref="fetch"><td>Sandbox → host</td><td>The agent’s branch</td><td>It moves only when the owner fetches it, and the owner reviews the diff.</td><td><span class="chip warn">to design</span></td></tr>
+        <tr data-ref="push"><td>Host → GitHub</td><td>The owner’s push</td><td>The <code>main</code> ruleset requires CI to pass.</td><td></td></tr>
+        <tr data-ref="block"><td>Sandbox → GitHub</td><td>Nothing</td><td>The sandbox holds no GitHub credential.</td><td><span class="chip">blocked</span></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="checks">
+    <div class="sec-head"><p class="ve-label caps">Checks</p><h2>The commit hook warns; review and CI enforce</h2></div>
+    <figure>
+      <div class="cases">
+        <div class="case" data-st="warn">
+          <span class="chip warn">warns</span>
+          <h3>Commit hook</h3>
+          <svg class="ve-mini" viewBox="0 0 240 128" aria-label="The commit hook runs in the sandbox.">
+            <g class="ve-n is-st"><rect class="sh" x="6" y="36" width="72" height="56"/><text x="42" y="64">Sandbox</text></g>
+            <g class="ve-n"><rect class="sh" x="84" y="36" width="72" height="56"/><text x="120" y="64">Host</text></g>
+            <g class="ve-n"><rect class="sh" x="162" y="36" width="72" height="56"/><text x="198" y="64">GitHub</text></g>
+          </svg>
+        </div>
+        <div class="case" data-st="ok">
+          <span class="chip ok">enforces</span>
+          <h3>The owner’s review of the diff</h3>
+          <svg class="ve-mini" viewBox="0 0 240 128" aria-label="The owner's review runs on the host.">
+            <g class="ve-n"><rect class="sh" x="6" y="36" width="72" height="56"/><text x="42" y="64">Sandbox</text></g>
+            <g class="ve-n is-st"><rect class="sh" x="84" y="36" width="72" height="56"/><text x="120" y="64">Host</text></g>
+            <g class="ve-n"><rect class="sh" x="162" y="36" width="72" height="56"/><text x="198" y="64">GitHub</text></g>
+          </svg>
+        </div>
+        <div class="case" data-st="ok">
+          <span class="chip ok">enforces</span>
+          <h3>CI, required on main</h3>
+          <svg class="ve-mini" viewBox="0 0 240 128" aria-label="CI runs on GitHub.">
+            <g class="ve-n"><rect class="sh" x="6" y="36" width="72" height="56"/><text x="42" y="64">Sandbox</text></g>
+            <g class="ve-n"><rect class="sh" x="84" y="36" width="72" height="56"/><text x="120" y="64">Host</text></g>
+            <g class="ve-n is-st"><rect class="sh" x="162" y="36" width="72" height="56"/><text x="198" y="64">GitHub</text></g>
+          </svg>
+        </div>
+      </div>
+      <figcaption><span class="fig-n"></span>The agent can skip a check that runs in the sandbox. It cannot reach the two that run outside it.</figcaption>
+    </figure>
+  </section>
+
+  <section class="sources" aria-label="Sources"><p class="ve-label caps">Sources</p><p><code>scaffolding-reimagine-handoff.md</code>, section “Current design (12 Dec 2026)” and decided items 1–20.</p></section>
+</main>
+</body>
+</html>
