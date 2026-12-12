@@ -1,10 +1,14 @@
 #!/bin/sh
+# The checks of the Git pre-commit hook, one per line. The secret scan and the
+# dependency audit are the template's own scripts, so both use one copy.
 set -eu
 
 # Git exports repository-local variables to hooks. Do not let nested test
 # repositories inherit them and accidentally operate on this repository.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
 
+template/scripts/secret-scan staged
+template/scripts/dependency-audit --require-tools
 make --no-print-directory quality
 make --no-print-directory test
 scripts/skill-check --require-tools
