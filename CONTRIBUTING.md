@@ -1,7 +1,7 @@
 # Contributing
 
-Contributions should keep each scaffold deterministic, portable, and safe to
-run against only the target shapes it documents.
+Contributions should keep the template small: one Copier template with no
+tasks, and no control the design in `planning/` does not list.
 
 ## Development setup
 
@@ -12,20 +12,15 @@ make setup
 make check
 ```
 
-Changes that exercise downloaded tools or skill distribution must also run:
-
-```sh
-make test-integration
-make test-distribution
-```
+`make check` renders all four answer sets (stack none or go, workflow kit yes
+or no) and runs each one's `make setup` and `make check`.
 
 ## Pull requests
 
 - Keep changes focused and include tests for observable behavior.
 - Preserve support for both Ubuntu and macOS.
 - Keep GitHub Actions pinned to full commit SHAs with read-only permissions.
-- Update the README, templates, and bundled skills when their public behavior
-  changes.
+- Update this README and the template's README when behavior changes.
 - Record the commands run and their results in the pull request.
 
 Report suspected vulnerabilities through the private process in

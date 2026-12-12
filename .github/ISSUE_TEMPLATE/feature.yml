@@ -8,8 +8,8 @@ body:
     attributes:
       label: Affected area
       options:
-        - agent-project-scaffold
-        - go-project-scaffold
+        - Copier template
+        - rendered project
         - docker-bootstrap
         - repository tooling
     validations:

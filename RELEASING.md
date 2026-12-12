@@ -21,21 +21,19 @@ and every other non-merge commit under Changed. Review the generated section
 before committing it. The preparation commit must change only `CHANGELOG.md`
 and use the exact subject `chore: prepare v0.1.0` (substitute the version being
 released). `make release-check` verifies that the release section records every
-non-merge commit since the previous release exactly once, then runs the full
-test and distribution suite.
+non-merge commit since the previous release exactly once, then runs
+`make check`.
 
 The tag workflow validates that the SemVer tag resolves to the checked-out
-commit, has a matching dated changelog section, and passes the full test and
-distribution suite. After that workflow passes, publish its GitHub Release with
+commit, has a matching dated changelog section, and passes `make check`. After that workflow passes, publish its GitHub Release with
 generated notes:
 
 ```sh
 gh release create v0.1.0 --generate-notes --verify-tag
 ```
 
-The installer source is pinned by that tag:
+Projects pin the template by that tag:
 
 ```sh
-npx skills@1.5.23 add iadknet/new-app-scaffolding-skills#v0.1.0 \
-  --skill agent-project-scaffold --global
+copier copy --vcs-ref v0.1.0 gh:iadknet/new-app-scaffolding-skills my-project
 ```
