@@ -16,8 +16,16 @@ KITS := --kit ./kits/project $(if $(wildcard kits/workflow),--kit ./kits/workflo
 # For sandbox-review: the agent's branch, and the branch it is compared with.
 BRANCH ?=
 BASE ?= main
-# The recipes read these from the environment and quote them: a branch name
-# comes from the agent and must never be parsed by the shell.
+# A branch name comes from the agent, so neither Make nor the shell may parse
+# it. Make would expand a value given on its command line, $(shell ...)
+# included: take such values literally. The recipes then read them from the
+# environment and quote them.
+ifeq ($(origin SANDBOX),command line)
+override SANDBOX := $(value SANDBOX)
+endif
+override AGENT_KIT := $(value AGENT_KIT)
+override BRANCH := $(value BRANCH)
+override BASE := $(value BASE)
 export SANDBOX AGENT_KIT BRANCH BASE
 
 .PHONY: help setup check project-precommit audit update-checksums sandbox sandbox-fetch sandbox-review
@@ -26,7 +34,7 @@ help: ## Show the project commands.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 setup: ## Install every pinned tool into .tools and install the Git pre-commit hook.
-	@install -m 0755 scripts/pre-commit-hook "$$(git rev-parse --git-path hooks)/pre-commit"
+	@scripts/install-hook
 	@kits/project/install-tools .tools
 	@printf 'Setup complete.\n'
 
@@ -57,6 +65,7 @@ sandbox-fetch: ## Fetch the agent's branches from the sandbox and list them. Che
 
 sandbox-review: ## Show a fetched branch's commits, signatures and diff. Set BRANCH=<name>.
 	@[ -n "$$BRANCH" ] || { printf 'usage: make sandbox-review BRANCH=<name>\n' >&2; exit 2; }
+	@git check-ref-format "refs/sandboxes/$$SANDBOX/$$BRANCH" || { printf 'sandbox-review: not a valid branch name: %s\n' "$$BRANCH" >&2; exit 2; }
 	git log --show-signature "$$BASE..refs/sandboxes/$$SANDBOX/$$BRANCH"
 	git diff --stat "$$BASE...refs/sandboxes/$$SANDBOX/$$BRANCH"
 	git diff "$$BASE...refs/sandboxes/$$SANDBOX/$$BRANCH"

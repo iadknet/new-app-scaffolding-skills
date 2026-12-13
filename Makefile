@@ -14,7 +14,7 @@ help: ## Show development targets.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 setup: ## Install the pinned tools and the Git pre-commit hook.
-	@install -m 0755 scripts/pre-commit-hook "$$(git rev-parse --git-path hooks)/pre-commit"
+	@template/scripts/install-hook
 	@aqua install
 	@scripts/install-python-tools
 	@printf 'Setup complete.\n'

@@ -137,3 +137,32 @@ assert_baseline() {
   run make --no-print-directory SANDBOX=demo sandbox-review
   assert_failure
 }
+
+@test "sandbox-review never lets Make or the shell run a branch name" {
+  render_project "$PROJECT" none false
+  cd "$PROJECT"
+  git init -q -b main
+  run make --no-print-directory SANDBOX=demo 'BRANCH=$(shell touch pwned-make)`touch pwned-shell`;touch pwned-list' sandbox-review
+  assert_failure
+  [[ "$output" = *"not a valid branch name"* ]]
+  run make --no-print-directory 'SANDBOX=$(shell touch pwned-sandbox)' 'BASE=$(shell touch pwned-base)' \
+    'AGENT_KIT=$(shell touch pwned-kit)' BRANCH=feat/x sandbox-review
+  assert_failure
+  run find . -name 'pwned-*'
+  [ -z "$output" ]
+}
+
+@test "make setup keeps a pre-commit hook it did not install" {
+  render_project "$PROJECT" none false
+  cd "$PROJECT"
+  git init -q -b main
+  printf '#!/bin/sh\necho mine\n' >.git/hooks/pre-commit
+  run scripts/install-hook
+  assert_failure
+  [[ "$output" = *"is not the hook of this project"* ]]
+  grep -Fxq 'echo mine' .git/hooks/pre-commit
+  rm .git/hooks/pre-commit
+  scripts/install-hook
+  scripts/install-hook
+  cmp scripts/pre-commit-hook .git/hooks/pre-commit
+}

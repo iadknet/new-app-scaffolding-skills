@@ -144,7 +144,7 @@ removed. Commits that were never fetched are lost when it is removed.
 
 | Command | What it runs |
 |---|---|
-| `make setup` | Downloads every pinned tool into `.tools` and installs the Git pre-commit hook. In a sandbox the tools are already in the image. |
+| `make setup` | Downloads every pinned tool into `.tools` and installs the Git pre-commit hook; it refuses to overwrite a hook it did not install. In a sandbox the tools are already in the image. |
 | `make check` | Workflow and dependency policy, ShellCheck, actionlint, the skill scanner and OSV-Scanner{% if stack == 'go' %}, and the Go checks{% endif %}. |
 | `make audit` | Gitleaks over the whole Git history. |
 | commit hook | `make project-precommit`: the checks in `scripts/project-precommit`, one per line, the skill scanner among them. |
