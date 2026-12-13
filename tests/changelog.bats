@@ -9,7 +9,6 @@ root=$(repo_root)
 tmp="$BATS_TEST_TMPDIR"
 project=$tmp/project
 
-cmp "$root/scripts/changelog" "$root/skills/agent-project-scaffold/assets/template/scripts/changelog"
 git -C "$tmp" init -b main "$project" >/dev/null
 git -C "$project" config user.name 'Changelog Test'
 git -C "$project" config user.email 'changelog-test@example.invalid'
@@ -18,7 +17,7 @@ mkdir "$project/bin"
 cp "$root/scripts/changelog" "$project/scripts/changelog"
 cp "$root/scripts/release-check" "$project/scripts/release-check"
 cp "$root/scripts/release-tag-check" "$project/scripts/release-tag-check"
-cp "$root/skills/agent-project-scaffold/assets/template/CHANGELOG.md" "$project/CHANGELOG.md"
+printf '%s\n' '# Changelog' '' 'All notable changes are generated from Git history at release time.' '' '## [Unreleased]' >"$project/CHANGELOG.md"
 printf '#!/bin/sh\nexit 0\n' >"$project/bin/make"
 chmod +x "$project/bin/make" "$project/scripts/changelog" "$project/scripts/release-check" "$project/scripts/release-tag-check"
 
@@ -91,6 +90,7 @@ fi
 
 @test "release check accepts a complete generated release section" {
 prepare_first_release
+git -C "$project" update-ref refs/remotes/origin/main HEAD
 run_release_check
 }
 
@@ -130,4 +130,12 @@ git -C "$project" commit -m 'chore: prepare v0.1.0' >/dev/null
 run run_release_check
 [ "$status" -ne 0 ]
 [[ "$output" == *"must list every non-merge commit"* ]]
+}
+
+@test "release check refuses a local preparation commit ahead of origin/main" {
+prepare_first_release
+git -C "$project" update-ref refs/remotes/origin/main HEAD^
+run run_release_check
+assert_failure
+[[ "$output" == *"reviewed origin/main"* ]]
 }

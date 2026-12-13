@@ -1,0 +1,28 @@
+#!/bin/sh
+# install-aqua BIN_DIR
+# Download aqua, check it against the SHA-256 below, and put it in BIN_DIR.
+# This script is the one place aqua's own version is pinned. The kit's image
+# build and CI both run it; bump the version and both checksums together.
+set -eu
+
+version=v2.62.3
+sha256_arm64=a6b485fc465cd9317a2d8421bd145d4364606690fa49840347eca9ec84223fa9
+sha256_amd64=89cb081adb19e425b1dca6b16d912c349a43535ce88d8713050738c9263618d0
+
+[ $# -eq 1 ] || { printf 'usage: install-aqua BIN_DIR\n' >&2; exit 2; }
+[ "$(uname -s)" = Linux ] || { printf 'install-aqua: Linux only; on a Mac run: brew install aqua\n' >&2; exit 1; }
+case $(uname -m) in
+  aarch64 | arm64) arch=arm64 sum=$sha256_arm64 ;;
+  x86_64 | amd64) arch=amd64 sum=$sha256_amd64 ;;
+  *) printf 'install-aqua: unsupported architecture: %s\n' "$(uname -m)" >&2; exit 1 ;;
+esac
+
+file=aqua_linux_$arch.tar.gz
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+curl -fsSL --max-time 180 -o "$tmp/$file" "https://github.com/aquaproj/aqua/releases/download/$version/$file"
+printf '%s  %s\n' "$sum" "$tmp/$file" | sha256sum -c - >/dev/null
+tar -xzf "$tmp/$file" -C "$tmp" aqua
+mkdir -p "$1"
+install -m 0755 "$tmp/aqua" "$1/aqua"
+"$1/aqua" --version

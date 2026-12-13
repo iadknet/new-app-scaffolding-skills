@@ -29,3 +29,14 @@ assert_failure() {
     return 1
   }
 }
+
+# Copy only the template inputs. Local worktrees and unrelated untracked
+# files must never enter Copier's temporary Git repository.
+render_project() {
+  local root source
+  root=$(repo_root)
+  source=$(mktemp -d "$BATS_TEST_TMPDIR/source.XXXXXX")
+  cp -R "$root/copier.yml" "$root/template" "$source/"
+  "$root/.tools/bin/copier" copy --quiet --defaults \
+    -d stack="$2" -d workflow_kit="$3" "$source" "$1"
+}

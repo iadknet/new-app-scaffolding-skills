@@ -1,0 +1,9 @@
+#!/bin/sh
+# The checks of the Git pre-commit hook, one per line.
+set -eu
+
+scripts/policy-check
+scripts/dependency-audit
+scripts/quality-check
+scripts/secret-scan staged
+scripts/skill-check --staged

@@ -1,14 +1,16 @@
 #!/bin/sh
+# The checks of the Git pre-commit hook, one per line. The secret scan and the
+# dependency audit are the template's own scripts, so both use one copy.
 set -eu
+
+# The staged scans run first: they need the index Git names for this commit.
+template/scripts/secret-scan staged
+scripts/skill-check --staged
 
 # Git exports repository-local variables to hooks. Do not let nested test
 # repositories inherit them and accidentally operate on this repository.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
 
-find bin scripts skills/agent-project-scaffold/scripts \
-  skills/agent-project-scaffold/assets/template/scripts \
-  skills/go-project-scaffold/scripts \
-  skills/go-project-scaffold/assets/template/scripts -type f -perm -111 -print |
-  while IFS= read -r file; do sh -n "$file"; done
+template/scripts/dependency-audit
 make --no-print-directory quality
 make --no-print-directory test

@@ -7,14 +7,13 @@ bats_require_minimum_version 1.14.0
 root=$(repo_root)
 tmp="$BATS_TEST_TMPDIR"
 project=$tmp/project
-template=$root/skills/agent-project-scaffold/assets/template
+template=$root/template
 
 cp -R "$template" "$project"
-chmod +x "$project"/scripts/*
 cd "$project"
 }
 
-@test "repository policy accepts the generated template" {
+@test "repository policy accepts the template's workflows and scripts" {
 scripts/policy-check
 }
 

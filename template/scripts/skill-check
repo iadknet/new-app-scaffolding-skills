@@ -1,0 +1,53 @@
+#!/bin/sh
+set -eu
+
+staged=0
+if [ "${1:-}" = --staged ]; then
+  staged=1
+  shift
+fi
+
+llm_flag=
+if [ "${1:-}" = --use-llm ]; then
+  if [ -n "${CI:-}" ]; then
+    printf 'skill-check: LLM analysis is for local runs only\n' >&2
+    exit 2
+  fi
+  : "${SKILL_SCANNER_LLM_MODEL:?set a model for the local LLM scan}"
+  llm_flag=--use-llm
+  shift
+fi
+
+scanner=$PWD/.tools/bin/skill-scanner
+if [ ! -x "$scanner" ]; then
+  printf 'skill-check: Cisco AI Skill Scanner is missing; run make setup\n' >&2
+  exit 1
+fi
+
+# For the commit hook: scan what is staged, not what is on disk, so a partly
+# staged skill cannot pass with content that the commit does not hold.
+if [ "$staged" -eq 1 ]; then
+  snapshot=$(mktemp -d)
+  trap 'rm -rf "$snapshot"' EXIT
+  git checkout-index --all --prefix="$snapshot/"
+  cd "$snapshot"
+fi
+
+roots_found=0
+[ "$#" -gt 0 ] || set -- skills .agents/skills .claude/skills kits/workflow/skills
+for skill_root do
+  [ -d "$skill_root" ] || continue
+  roots_found=1
+  LITELLM_LOCAL_MODEL_COST_MAP=True ORT_DISABLE_TELEMETRY=1 \
+    "$scanner" scan-all "$skill_root" \
+    --recursive \
+    --check-overlap \
+    --use-behavioral \
+    --use-trigger \
+    --policy balanced \
+    --fail-on-severity high ${llm_flag:+"$llm_flag"}
+done
+
+if [ "$roots_found" -eq 0 ]; then
+  printf 'skill-check: no project skill directories found; nothing to scan.\n'
+fi

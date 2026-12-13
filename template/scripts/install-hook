@@ -1,0 +1,21 @@
+#!/bin/sh
+# Installs the Git pre-commit hook for `make setup`. It replaces a hook this
+# project installed and refuses to overwrite any other.
+set -eu
+
+hooks=$(git rev-parse --git-path hooks)
+# core.hooksPath, often set for all repositories, points Git at another
+# folder. A hook written there would run in every repository that shares it.
+if [ "$hooks" != "$(git rev-parse --git-common-dir)/hooks" ]; then
+  printf 'setup: core.hooksPath sends the hooks of this repository to %s.\n' "$hooks" >&2
+  printf 'setup: to use its own folder, run: git config --local core.hooksPath .git/hooks\n' >&2
+  exit 1
+fi
+hook=$hooks/pre-commit
+if [ -L "$hook" ] || { [ -e "$hook" ] && ! cmp -s scripts/pre-commit-hook "$hook"; }; then
+  printf 'setup: %s exists and is not the hook of this project.\n' "$hook" >&2
+  printf 'setup: back up the hook, review it and move any custom checks into scripts/project-precommit before retrying.\n' >&2
+  exit 1
+fi
+mkdir -p "$(dirname "$hook")"
+install -m 0755 scripts/pre-commit-hook "$hook"

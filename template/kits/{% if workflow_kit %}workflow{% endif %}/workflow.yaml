@@ -1,0 +1,51 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: Workflow kit
+description: PRD workflow for the agent - five skills and the prd-new, prd-check, prd-index and prd-archive commands
+
+capabilities:
+  - type: com.docker.sandbox/agent-skill@1
+    config:
+      path: /usr/share/workflow-skills/project-workflow
+
+  - type: com.docker.sandbox/agent-skill@1
+    config:
+      path: /usr/share/workflow-skills/prd-create
+
+  - type: com.docker.sandbox/agent-skill@1
+    config:
+      path: /usr/share/workflow-skills/prd-review
+
+  - type: com.docker.sandbox/agent-skill@1
+    config:
+      path: /usr/share/workflow-skills/prd-implement
+
+  - type: com.docker.sandbox/agent-skill@1
+    config:
+      path: /usr/share/workflow-skills/public-repo-readiness
+
+  - type: com.docker.sandbox/agent-context@1
+    optional: true
+    config: &ctx
+      content: |
+        # Workflow kit
+
+        This sandbox carries a PRD workflow. PRD sets live in the repository
+        under `docs/prds/active/` and `docs/prds/archive/`.
+
+        - Keep work aligned to an active PRD. Do not implement a PRD until its
+          `Review Status` is `APPROVED` and its status is `Ready` or `In Progress`.
+        - Use the `project-workflow` skill when the phase should be inferred
+          from the current PRD state. Use `prd-create` to create or revise a
+          PRD set, `prd-review` for readiness and final review gates, and
+          `prd-implement` to execute a reviewed PRD in dependency order.
+        - Use `public-repo-readiness` only to prepare public-facing
+          documentation and community files.
+        - The commands `prd-new`, `prd-check`, `prd-index` and `prd-archive`
+          are on `PATH`. Run them from the repository root. Do not archive a
+          PRD by hand; use `prd-archive <slug>`.
+
+  - type: com.docker.sandbox/agent-context@2
+    optional: true
+    config: *ctx

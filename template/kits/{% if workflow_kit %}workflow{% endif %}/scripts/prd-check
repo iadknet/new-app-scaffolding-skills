@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+
+script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source-path=SCRIPTDIR
+# shellcheck source=prd-lib.sh
+. "$script_dir/prd-lib.sh"
+
+[ "$#" -eq 0 ] || { printf 'Usage: prd-check\n' >&2; exit 2; }
+prd_root=docs/prds
+
+for prd_location in active archive; do
+  if [ -d "$prd_root/$prd_location" ]; then
+    for prd_set in "$prd_root/$prd_location"/*; do
+      [ -d "$prd_set" ] || continue
+      prd_check_set "$prd_set" "$prd_location"
+    done
+    prd_check_index "$prd_root" "$prd_location"
+  fi
+done
+
+if [ "$prd_error_count" -ne 0 ]; then
+  printf 'PRD validation failed with %s error(s).\n' "$prd_error_count" >&2
+  exit 1
+fi
+printf 'PRD validation passed.\n'

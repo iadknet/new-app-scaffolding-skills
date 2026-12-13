@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a reproducible problem with a scaffold or generated project.
+description: Report a reproducible problem with the template or a rendered project.
 title: "[Bug]: "
 labels: [bug]
 body:
@@ -7,12 +7,12 @@ body:
     attributes:
       value: Do not report vulnerabilities here. Follow SECURITY.md instead.
   - type: dropdown
-    id: scaffold
+    id: area
     attributes:
-      label: Scaffold
+      label: Affected area
       options:
-        - agent-project-scaffold
-        - go-project-scaffold
+        - Copier template
+        - rendered project
         - docker-bootstrap
         - repository tooling
     validations:

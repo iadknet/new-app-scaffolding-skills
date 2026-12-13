@@ -9,5 +9,5 @@
 ## Checklist
 
 - [ ] The change is focused and includes relevant tests.
-- [ ] Documentation and bundled templates are synchronized where needed.
+- [ ] The root README and the template's README are updated where behavior changed.
 - [ ] No generated output, credentials, or unrelated changes are included.

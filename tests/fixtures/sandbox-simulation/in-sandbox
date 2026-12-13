@@ -1,0 +1,66 @@
+#!/bin/sh
+# Runs in the stand-in sandbox as the agent user, after the kit's install hook:
+# in-sandbox STACK WORKFLOW_KIT. Leaves a signed commit on branch agent/work
+# and the allowed-signers line for its throwaway key in ~/allowed-signers.
+set -eu
+
+stack=$1
+workflow_kit=$2
+fail() {
+  printf 'in-sandbox: %s\n' "$*" >&2
+  exit 1
+}
+
+cd "$WORKSPACE_DIR"
+[ "$(readlink .tools)" = /opt/project-tools ] || fail '.tools does not link to the image tools'
+cmp -s scripts/pre-commit-hook "$(git rev-parse --git-path hooks)/pre-commit" ||
+  fail 'the pre-commit hook is not installed'
+
+# sbx forwards an agent that holds the owner's signing key and sets the Git
+# identity. Here: a local agent with a key made for this run.
+eval "$(ssh-agent -s)" >/dev/null
+trap 'ssh-agent -k >/dev/null' EXIT
+ssh-keygen -q -t ed25519 -N '' -C throwaway -f "$HOME/throwaway-key"
+ssh-add -q "$HOME/throwaway-key"
+git config --global user.name 'Sandbox Agent'
+git config --global user.email agent@example.invalid
+printf 'agent@example.invalid %s\n' "$(cat "$HOME/throwaway-key.pub")" >"$HOME/allowed-signers"
+
+make --no-print-directory check
+
+git checkout -q -b agent/work
+printf 'probe\n' >probe.txt
+git add probe.txt
+git commit -q -m 'feat: add a probe'
+git -c gpg.ssh.allowedSignersFile="$HOME/allowed-signers" verify-commit HEAD ||
+  fail 'the commit is not signed by the agent key'
+
+mkdir -p .claude/skills
+cp -R /fixtures/malicious-skill .claude/skills/malicious-fixture
+git add -A
+if output=$(git commit -m 'feat: add a skill' 2>&1); then
+  fail 'the hook accepted a malicious skill'
+fi
+case $output in
+  *'[FAIL] malicious-fixture'*) ;;
+  *) fail "the skill scanner did not refuse the commit: $output" ;;
+esac
+git reset -q --hard HEAD
+
+if [ "$stack" = go ]; then
+  # The README's own line for running a pinned tool outside make.
+  eval "$(grep '^export AQUA_CONFIG=' README.md)"
+  pinned=$(sed -n 's|.*golang/go@\(go[0-9.]*\).*|\1|p' kits/project/aqua.yaml)
+  case $(go version) in
+    *" $pinned "*) ;;
+    *) fail "go is not the pinned $pinned" ;;
+  esac
+fi
+
+if [ "$workflow_kit" = true ]; then
+  prd-check
+  for skill in prd-create prd-implement prd-review project-workflow public-repo-readiness; do
+    [ -f "/usr/share/workflow-skills/$skill/SKILL.md" ] || fail "skill $skill is not in the image"
+  done
+fi
+printf 'in-sandbox: all checks passed.\n'

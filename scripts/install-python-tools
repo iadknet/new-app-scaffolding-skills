@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+
+root=$PWD/.tools
+. template/kits/project/install-python.sh
+install_tool copier copier 9.19.1

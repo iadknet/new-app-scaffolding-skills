@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+
+has_lockfile() {
+  find . \
+    -type d \( -name .git -o -name .tools -o -name node_modules \) -prune -o \
+    -type f \( \
+      -name bun.lock -o -name package-lock.json -o -name pnpm-lock.yaml -o -name yarn.lock -o \
+      -name uv.lock -o -name poetry.lock -o -name Pipfile.lock -o -name pylock.toml -o \
+      -name Cargo.lock -o -name Gemfile.lock -o -name composer.lock -o -name go.mod -o \
+      -name mix.lock -o -name pubspec.lock \
+    \) -print -quit | grep -q .
+}
+
+if ! has_lockfile; then
+  printf 'dependency-audit: no supported dependency lockfiles found; skipping.\n'
+  exit 0
+fi
+
+scanner=${AQUA_ROOT_DIR:-.tools/aqua}/bin/osv-scanner
+if [ ! -x "$scanner" ]; then
+  printf 'dependency-audit: OSV-Scanner is missing; run make setup\n' >&2
+  exit 1
+fi
+
+osv-scanner scan source --recursive .

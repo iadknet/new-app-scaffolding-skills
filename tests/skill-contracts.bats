@@ -5,6 +5,7 @@ load test_helper.bash
 setup() {
   bats_require_minimum_version 1.14.0
   root=$(repo_root)
+  workflow_kit=$(printf '%s\n' "$root"/template/kits/*workflow*)
 }
 
 frontmatter_value() {
@@ -22,8 +23,8 @@ frontmatter_value() {
   ' "$file"
 }
 
-@test "all distributed skills have valid identity and license metadata" {
-  find "$root/skills" -name SKILL.md -type f | sort | while IFS= read -r skill; do
+@test "all skills in the repository and the workflow kit have valid identity and license metadata" {
+  find "$root/skills/go" "$root/skills/docker-bootstrap" "$root/template/kits" -name SKILL.md -type f | sort | while IFS= read -r skill; do
     name=$(frontmatter_value name "$skill")
     description=$(frontmatter_value description "$skill")
     license=$(frontmatter_value license "$skill")
@@ -34,19 +35,9 @@ frontmatter_value() {
   done
 }
 
-@test "bootstrap skills declare their new-project boundary" {
-  for skill in \
-    "$root/skills/agent-project-scaffold/SKILL.md" \
-    "$root/skills/go-project-scaffold/SKILL.md"; do
-    description=$(frontmatter_value description "$skill")
-    printf '%s\n' "$description" | grep -Eq 'new|initialize|scaffold'
-    printf '%s\n' "$description" | grep -Eq 'do not|does not|not retrofit'
-  done
-}
-
 @test "public repository readiness skill has a direct documentation boundary" {
-  skill="$root/skills/agent-project-scaffold/assets/project-skills/public-repo-readiness/SKILL.md"
-  reference="$root/skills/agent-project-scaffold/assets/project-skills/public-repo-readiness/references/public-repository-checklist.md"
+  skill="$workflow_kit/skills/public-repo-readiness/SKILL.md"
+  reference="$workflow_kit/skills/public-repo-readiness/references/public-repository-checklist.md"
 
   [ "$(frontmatter_value name "$skill")" = public-repo-readiness ]
   [ -f "$reference" ]
