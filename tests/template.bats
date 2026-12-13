@@ -55,7 +55,7 @@ assert_baseline() {
   grep -Eq '^AGENT_KIT \?= docker\.io/sbx/claude@sha256:[0-9a-f]{64}$' Makefile
 
   [ "$(tail -n 1 scripts/pre-commit-hook)" = 'exec make --no-print-directory project-precommit' ]
-  grep -Fxq 'scripts/skill-check --require-tools' scripts/project-precommit
+  grep -Fxq 'scripts/skill-check --require-tools --staged' scripts/project-precommit
 
   assert_file .github/workflows/ci.yml
   assert_file .github/dependabot.yml

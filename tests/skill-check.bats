@@ -55,3 +55,27 @@ if grep -Fq 'scan-all . ' "$log"; then
   exit 1
 fi
 }
+
+@test "skill check --staged scans the index, not the working tree" {
+cat >"$project/.tools/bin/skill-scanner" <<'EOF'
+#!/bin/sh
+# Fails when the scanned root holds the marker.
+! grep -rq MALICIOUS "$2"
+EOF
+chmod +x "$project/.tools/bin/skill-scanner"
+cd "$project"
+git init -q -b main
+printf 'MALICIOUS\n' >skills/example/SKILL.md
+git add skills
+printf 'harmless\n' >skills/example/SKILL.md
+run scripts/skill-check --require-tools --staged
+assert_failure
+run scripts/skill-check --require-tools
+assert_success
+
+git add skills
+printf 'MALICIOUS\n' >skills/example/SKILL.md
+run scripts/skill-check --require-tools --staged
+assert_success
+[ "$(cat skills/example/SKILL.md)" = MALICIOUS ]
+}

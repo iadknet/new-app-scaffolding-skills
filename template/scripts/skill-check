@@ -7,7 +7,13 @@ if [ "${1:-}" = --require-tools ]; then
   shift
 fi
 
-scanner=.tools/bin/skill-scanner
+staged=0
+if [ "${1:-}" = --staged ]; then
+  staged=1
+  shift
+fi
+
+scanner=$PWD/.tools/bin/skill-scanner
 if [ ! -x "$scanner" ]; then
   if [ "$require_tools" -eq 1 ]; then
     printf 'skill-check: Cisco AI Skill Scanner is missing; run make setup\n' >&2
@@ -15,6 +21,15 @@ if [ ! -x "$scanner" ]; then
   fi
   printf 'skill-check: Cisco AI Skill Scanner is not installed; skipping. Run make setup for skill security scanning.\n'
   exit 0
+fi
+
+# For the commit hook: scan what is staged, not what is on disk, so a partly
+# staged skill cannot pass with content that the commit does not hold.
+if [ "$staged" -eq 1 ]; then
+  snapshot=$(mktemp -d)
+  trap 'rm -rf "$snapshot"' EXIT
+  git checkout-index --all --prefix="$snapshot/"
+  cd "$snapshot"
 fi
 
 roots_found=0
