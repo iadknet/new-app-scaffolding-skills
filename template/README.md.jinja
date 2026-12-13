@@ -133,7 +133,8 @@ the most care.
 When the diff is good, push it and let CI run:
 
 ```sh
-git push origin refs/sandboxes/<sandbox>/<name>:refs/heads/<name>
+git branch <name> refs/sandboxes/<sandbox>/<name>   # a local branch; checks nothing out
+git push -u origin <name>
 gh pr create --head <name> --fill
 ```
 

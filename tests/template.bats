@@ -34,7 +34,7 @@ setup() {
   done <<<"$output"
   # One project kit and one workflow kit; no push kit, no stack kit, no network deny.
   [ "$(find template/kits -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')" -eq 2 ]
-  run grep -rn 'deny' template/kits template/Makefile
+  run grep -rn 'deny' template/kits template/Makefile.jinja
   assert_failure
 }
 
@@ -89,6 +89,8 @@ assert_baseline() {
   [ ! -e kits/workflow ]
   [ ! -e scripts/go-check ]
   [ ! -e .golangci.yml ]
+  run grep -F 'go-check' Makefile
+  assert_failure
   run grep -Eq 'golang|gomod' kits/project/aqua.yaml .github/dependabot.yml
   assert_failure
 }
@@ -119,6 +121,8 @@ assert_baseline() {
   grep -Fq 'name: golangci/golangci-lint@' kits/project/aqua.yaml
   grep -Fq 'package-ecosystem: gomod' .github/dependabot.yml
   [ -x scripts/go-check ]
+  # Unconditional: a missing or non-executable script fails make check.
+  grep -Fxq "$(printf '\t@scripts/go-check')" Makefile
   assert_file .golangci.yml
   run make --no-print-directory --dry-run sandbox
   assert_success
@@ -165,4 +169,24 @@ assert_baseline() {
   scripts/install-hook
   scripts/install-hook
   cmp scripts/pre-commit-hook .git/hooks/pre-commit
+}
+
+@test "make setup never installs the hook into a shared hooks directory" {
+  render_project "$PROJECT" none false
+  cd "$PROJECT"
+  git init -q -b main
+  mkdir "$BATS_TEST_TMPDIR/shared-hooks"
+  export GIT_CONFIG_GLOBAL="$BATS_TEST_TMPDIR/gitconfig"
+  git config --global core.hooksPath "$BATS_TEST_TMPDIR/shared-hooks"
+  run scripts/install-hook
+  assert_failure
+  [[ "$output" = *"core.hooksPath"* ]]
+  [ -z "$(ls "$BATS_TEST_TMPDIR/shared-hooks")" ]
+  [ ! -e .git/hooks/pre-commit ]
+
+  # The message's own remedy works.
+  git config --local core.hooksPath .git/hooks
+  scripts/install-hook
+  cmp scripts/pre-commit-hook .git/hooks/pre-commit
+  [ -z "$(ls "$BATS_TEST_TMPDIR/shared-hooks")" ]
 }

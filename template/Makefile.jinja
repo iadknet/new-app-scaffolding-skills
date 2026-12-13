@@ -43,7 +43,9 @@ check: ## Run every check: policy, quality, skills, dependencies and the stack's
 	@scripts/quality-check
 	@scripts/skill-check
 	@scripts/dependency-audit
-	@[ ! -x scripts/go-check ] || scripts/go-check
+{%- if stack == 'go' %}
+	@scripts/go-check
+{%- endif %}
 
 project-precommit: ## Run the checks of the Git pre-commit hook on the staged changes.
 	@scripts/project-precommit

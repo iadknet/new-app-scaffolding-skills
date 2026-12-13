@@ -3,7 +3,15 @@
 # project installed and refuses to overwrite any other.
 set -eu
 
-hook=$(git rev-parse --git-path hooks)/pre-commit
+hooks=$(git rev-parse --git-path hooks)
+# core.hooksPath, often set for all repositories, points Git at another
+# folder. A hook written there would run in every repository that shares it.
+if [ "$hooks" != "$(git rev-parse --git-common-dir)/hooks" ]; then
+  printf 'setup: core.hooksPath sends the hooks of this repository to %s.\n' "$hooks" >&2
+  printf 'setup: to use its own folder, run: git config --local core.hooksPath .git/hooks\n' >&2
+  exit 1
+fi
+hook=$hooks/pre-commit
 if [ -e "$hook" ] && ! grep -Fq 'make --no-print-directory project-precommit' "$hook"; then
   printf 'setup: %s exists and is not the hook of this project.\n' "$hook" >&2
   printf 'setup: move what it does into scripts/project-precommit, delete it, and run make setup again.\n' >&2
