@@ -12,9 +12,9 @@ if [ "$hooks" != "$(git rev-parse --git-common-dir)/hooks" ]; then
   exit 1
 fi
 hook=$hooks/pre-commit
-if [ -e "$hook" ] && ! grep -Fq 'make --no-print-directory project-precommit' "$hook"; then
+if [ -L "$hook" ] || { [ -e "$hook" ] && ! cmp -s scripts/pre-commit-hook "$hook"; }; then
   printf 'setup: %s exists and is not the hook of this project.\n' "$hook" >&2
-  printf 'setup: move what it does into scripts/project-precommit, delete it, and run make setup again.\n' >&2
+  printf 'setup: back up the hook, review it and move any custom checks into scripts/project-precommit before retrying.\n' >&2
   exit 1
 fi
 mkdir -p "$(dirname "$hook")"

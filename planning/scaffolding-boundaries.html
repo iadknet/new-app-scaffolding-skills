@@ -375,8 +375,8 @@ summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bot
   <header>
     <p class="eyebrow">Scaffolding redesign · boundary map</p>
     <h1>Code leaves the sandbox only when the owner fetches it</h1>
-    <p class="lead">The agent works on its own clone, with tools from an image and a key that can only sign. <b>It holds no GitHub credential</b>, so it cannot push.</p>
-    <p class="meta">Current design · 12 Dec 2026 · design only, nothing is built yet</p>
+    <p class="lead">The agent edits a clone and can read the host checkout. <b>The owner controls publication</b> by withholding GitHub credentials and forwarding only a dedicated signing key.</p>
+    <p class="meta">Project architecture · 13 Dec 2026</p>
   </header>
 
   <figure id="map">
@@ -413,9 +413,9 @@ summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bot
       <path class="ve-e" data-ref="push" d="M430 236V116"/>
       <text class="ve-el r" x="440" y="160">owner pushes</text>
       <path class="ve-e" data-ref="block" d="M750 236V88H510"/>
-      <text class="ve-el" x="640" y="79">cannot push</text>
+      <text class="ve-el" x="640" y="79">owner only</text>
       <text class="ve-x" x="750" y="156">✕</text>
-      <text class="ve-tag risk" x="766" y="160">no GitHub credential</text>
+      <text class="ve-tag risk" x="766" y="160">withhold credentials</text>
 
       <g class="ve-n" data-ref="ci"><rect class="sh" x="50" y="60" width="160" height="56"/><text x="130" y="80">CI</text><text class="sub" x="130" y="98">runs the checks</text></g>
       <g class="ve-n" data-ref="push"><rect class="sh" x="350" y="60" width="160" height="56"/><text x="430" y="80">Repository</text><text class="sub" x="430" y="98">main requires CI</text></g>
@@ -433,7 +433,7 @@ summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bot
 
       <g class="ve-n" data-ref="proxy"><rect class="sh" x="940" y="622" width="160" height="56"/><text x="1020" y="642">Internet</text><text class="sub" x="1020" y="660">default policy</text></g>
     </svg></div>
-    <figcaption><span class="fig-n">Fig. 1</span>The sandbox receives a clone, the tools and signatures. It gives back one thing: a branch that the owner fetches.</figcaption>
+    <figcaption><span class="fig-n">Fig. 1</span>The agent works on a clone. Keep secrets outside the host directory, which is also mounted read-only.</figcaption>
   </figure>
 
   <section id="places">
@@ -442,7 +442,7 @@ summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bot
       <div>
         <h3>Template repository</h3>
         <ul>
-          <li>The Copier template and its two questions: stack (none or Go) and workflow kit (yes or no).</li>
+          <li>The Copier template asks for a project name, stack and optional workflow kit.</li>
           <li>Tagged releases, which <code>copier update</code> needs.</li>
           <li>Its own CI, which renders each answer set and runs the result’s checks.</li>
         </ul>
@@ -450,7 +450,7 @@ summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bot
       <div>
         <h3>Host</h3>
         <ul>
-          <li>Git, Make, Copier, <code>sbx</code> and Docker Desktop.</li>
+          <li>Git, OpenSSH, Make, aqua, Copier, <code>sbx</code> and Docker Desktop.</li>
           <li>The kit image, built from <code>kits/project/</code> when a sandbox is created.</li>
           <li>The SSH agent that holds the signing-only key.</li>
           <li>The owner’s GitHub login. It stays here.</li>
@@ -461,7 +461,7 @@ summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bot
         <ul>
           <li>The agent, from Docker’s pinned kit.</li>
           <li>A clone of the repository, where the agent commits.</li>
-          <li>The tools, linked into the clone by <code>make setup</code>.</li>
+          <li>The project kit links tools into the clone before <code>make setup</code>.</li>
           <li>The commit hook, which runs <code>make project-precommit</code>. The skill scanner is one of its checks.</li>
         </ul>
       </div>
@@ -469,8 +469,8 @@ summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bot
         <h3>GitHub</h3>
         <ul>
           <li>The repository and its <code>main</code> ruleset.</li>
-          <li>CI, which runs the same checks, the skill scanner included.</li>
-          <li>Dependabot for Actions.</li>
+          <li>CI runs project checks, history scanning and workflow auditing.</li>
+          <li>Dependabot for Actions and, when selected, Go modules.</li>
           <li>The public half of the signing key, registered for signing only.</li>
         </ul>
       </div>
@@ -484,9 +484,9 @@ summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bot
       <thead><tr><th>Path</th><th>Holds</th><th>Host</th><th>Sandbox</th><th>GitHub</th></tr></thead>
       <tbody>
         <tr><td><code>Makefile</code></td><td>The commands: <code>setup</code>, <code>check</code>, <code>sandbox</code>, fetch and review</td><td>creates the sandbox, fetches the branch</td><td>runs <code>make setup</code> and the hook</td><td>—</td></tr>
-        <tr><td><code>scripts/</code></td><td>The checks: policy, quality, secrets, dependencies, skills</td><td>— <small>unless the owner also commits here; open</small></td><td>the commit hook runs them</td><td>CI runs them</td></tr>
+        <tr><td><code>scripts/</code></td><td>The checks: policy, quality, secrets, dependencies, skills</td><td>verifies signatures and scans outgoing history</td><td>the commit hook runs them</td><td>CI runs them</td></tr>
         <tr><td><code>kits/project/</code></td><td>Kit descriptor, Dockerfile, tool download script, signing setup</td><td><code>sbx</code> builds the image from it</td><td>its install hook links the tools and runs <code>make setup</code></td><td>—</td></tr>
-        <tr><td><code>aqua.yaml</code> <small>and checksums</small></td><td>The one list of pinned tools <small>its folder is not final</small></td><td>read at image build</td><td><code>make setup</code> checks the tools against it</td><td>CI installs from it</td></tr>
+        <tr><td><code>aqua.yaml</code> <small>and checksums</small></td><td>Tool pins in <code>kits/project/</code></td><td>read at image build</td><td><code>make setup</code> checks the tools against it</td><td>CI installs from it</td></tr>
         <tr><td><code>kits/workflow/</code> <small>optional</small></td><td>Five workflow skills and the PRD scripts</td><td>passed to <code>sbx</code> with <code>--kit</code></td><td>the agent loads the skills</td><td>the skill scanner checks them</td></tr>
         <tr><td><code>.github/</code></td><td>CI workflows, Dependabot, the <code>main</code> ruleset file</td><td>the owner imports the ruleset once</td><td>—</td><td>runs CI; the ruleset requires it</td></tr>
         <tr><td><code>.copier-answers.yml</code></td><td>The answers Copier needs for an update</td><td><code>copier update</code> reads it</td><td>—</td><td>—</td></tr>
@@ -495,26 +495,26 @@ summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bot
   </section>
 
   <section id="crossings">
-    <div class="sec-head"><p class="ve-label caps">Crossings</p><h2>Eight crossings are open and one is blocked</h2></div>
+    <div class="sec-head"><p class="ve-label caps">Crossings</p><h2>What crosses each boundary</h2></div>
     <p>Point at a row to find its arrow in <a href="#map">Fig. 1</a>.</p>
     <div class="ve-table"><table>
       <thead><tr><th>From → to</th><th>What crosses</th><th>What limits it</th><th></th></tr></thead>
       <tbody>
         <tr data-ref="render"><td>Template → project</td><td>Rendered files, by <code>copier copy</code> and <code>copier update</code></td><td>The template runs no tasks, so Copier needs no <code>--trust</code>.</td><td></td></tr>
         <tr data-ref="download"><td>Internet → host</td><td>The pinned tools, when the kit image is built</td><td>Version pins, checksums and aqua’s attestation checks. This build runs outside the <code>sbx</code> proxy.</td><td></td></tr>
-        <tr data-ref="clone"><td>Host → sandbox</td><td>A clone of the repository</td><td>The sandbox cannot write to the owner’s checkout.</td><td></td></tr>
+        <tr data-ref="clone"><td>Host → sandbox</td><td>A clone of the repository</td><td>The read-only host mount exposes ignored and uncommitted files too.</td><td></td></tr>
         <tr data-ref="ship"><td>Host → sandbox</td><td>The kit image, with the tools in it</td><td>Built only from <code>kits/project/</code>.</td><td></td></tr>
         <tr data-ref="sign"><td>Host → sandbox</td><td>Signatures for the agent’s commits</td><td>The SSH agent holds only this key, and GitHub accepts it for signing only.</td><td><span class="chip warn">owner sets up</span></td></tr>
         <tr data-ref="proxy"><td>Sandbox → internet</td><td>Outbound requests</td><td>The <code>sbx</code> proxy, under Docker’s default policy. A kit adds only hosts the default lacks.</td><td></td></tr>
-        <tr data-ref="fetch"><td>Sandbox → host</td><td>The agent’s branch</td><td>It moves only when the owner fetches it, and the owner reviews the diff.</td><td><span class="chip warn">to design</span></td></tr>
-        <tr data-ref="push"><td>Host → GitHub</td><td>The owner’s push</td><td>The <code>main</code> ruleset requires CI to pass.</td><td></td></tr>
-        <tr data-ref="block"><td>Sandbox → GitHub</td><td>Nothing</td><td>The sandbox holds no GitHub credential.</td><td><span class="chip">blocked</span></td></tr>
+        <tr data-ref="fetch"><td>Sandbox → host</td><td>The agent’s branch</td><td>The owner verifies signatures, scans outgoing history and reviews each patch.</td><td><span class="chip warn">host review</span></td></tr>
+        <tr data-ref="push"><td>Host → GitHub</td><td>The owner’s push</td><td>Import the ruleset to require CI before merging into the default branch.</td><td></td></tr>
+        <tr data-ref="block"><td>Sandbox → GitHub</td><td>Network requests</td><td>Keep tokens and authentication keys out of the sandbox.</td><td><span class="chip warn">owner verifies</span></td></tr>
       </tbody>
     </table></div>
   </section>
 
   <section id="checks">
-    <div class="sec-head"><p class="ve-label caps">Checks</p><h2>The commit hook warns; review and CI enforce</h2></div>
+    <div class="sec-head"><p class="ve-label caps">Checks</p><h2>Where each check runs</h2></div>
     <figure>
       <div class="cases">
         <div class="case" data-st="warn">
@@ -528,7 +528,7 @@ summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bot
         </div>
         <div class="case" data-st="ok">
           <span class="chip ok">enforces</span>
-          <h3>The owner’s review of the diff</h3>
+          <h3>The owner’s review of outgoing history</h3>
           <svg class="ve-mini" viewBox="0 0 240 128" aria-label="The owner's review runs on the host." role="img">
             <g class="ve-n"><rect class="sh" x="6" y="36" width="72" height="56"/><text x="42" y="64">Sandbox</text></g>
             <g class="ve-n is-st"><rect class="sh" x="84" y="36" width="72" height="56"/><text x="120" y="64">Host</text></g>
@@ -545,11 +545,11 @@ summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bot
           </svg>
         </div>
       </div>
-      <figcaption><span class="fig-n">Fig. 2</span>The agent can skip a check that runs in the sandbox. It cannot reach the two that run outside it.</figcaption>
+      <figcaption><span class="fig-n">Fig. 2</span>The hook is bypassable. Review before pushing and require CI before merging.</figcaption>
     </figure>
   </section>
 
-  <section class="sources" aria-label="Sources"><p class="ve-label caps">Sources</p><p><code>scaffolding-reimagine-handoff.md</code>, section “Current design (12 Dec 2026)” and decided items 1–20.</p></section>
+  <section class="sources" aria-label="Sources"><p class="ve-label caps">Sources</p><p><code>docs/architecture.md</code> and <code>docs/security-model.md</code>.</p></section>
 </main>
 <script data-ve-kit>
 // Reader replies, shared by kit pages and plan pages: the note popover, the selection buttons, and sending one reply

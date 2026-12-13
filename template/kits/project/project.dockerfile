@@ -3,7 +3,7 @@
 # The base image is pinned by digest and bumped by hand (see the README).
 FROM buildpack-deps:trixie-curl@sha256:7b0be211f92be19e2698686857d77f3e2aaab4e61c5a7ad1b2c38d99032e4be0 AS build
 
-COPY install-aqua install-tools aqua.yaml aqua-checksums.json /src/kit/
+COPY install-aqua install-tools install-python.sh aqua.yaml aqua-checksums.json /src/kit/
 
 RUN /src/kit/install-aqua /usr/local/bin
 RUN /src/kit/install-tools /opt/project-tools

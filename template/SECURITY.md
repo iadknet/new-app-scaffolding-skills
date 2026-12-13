@@ -8,21 +8,24 @@ an already-established private channel.
 
 ## How this project is protected
 
-- **Sandbox.** The coding agent runs in a Docker sandbox on its own clone. It
-  holds no GitHub credential and cannot push. Its commits are signed with a
-  key that GitHub accepts for signing only.
-- **Review.** The agent's work reaches the owner as a fetched branch. The
-  owner reviews the diff before checking it out or pushing it.
-- **CI.** The `main` ruleset in `.github/rulesets/main.json` makes the CI jobs
-  required. CI runs `make check`, a Gitleaks scan of the whole history, and an
-  offline zizmor audit of the workflows.
-- **Pinned tools.** Every tool is pinned in `kits/project/`. aqua enforces a
+- **Sandbox.** Clone mode isolates edits. The host checkout remains readable
+  at `/run/sandbox/source`, including ignored and uncommitted files. Keep
+  secrets outside the project. Docker's default network policy allows outbound
+  access and the host builds kit images outside the sandbox proxy.
+- **Credentials.** Owner-only publication depends on withholding GitHub
+  credentials and forwarding only a dedicated signing key. Follow the
+  [host setup](README.md#host-setup) and verify the actual forwarded key.
+- **Review.** Verify signatures, scan outgoing history and review each patch
+  before publishing the exact reviewed commit. CI runs after publication.
+- **CI.** Import `.github/rulesets/main.json` to require the CI jobs on the
+  default branch. Confirm enforcement in GitHub settings.
+- **Pinned tools.** Tool versions live in `kits/project/`. aqua enforces a
   committed checksum for each download and verifies release attestations where
   the registry defines them. GitHub Actions are pinned to full commit SHAs and
   workflows get read-only permissions; `scripts/policy-check` enforces both.
 - **Commit hook.** `make project-precommit` checks policy, dependencies,
-  shell scripts and workflows, staged secrets, and every skill in the
-  repository. The skill scanner uses deterministic analysis only and blocks
+  shell scripts and workflows, staged secrets, and staged skills in
+  `skills/`, `.agents/skills/`, `.claude/skills/` and `kits/workflow/skills/`. The skill scanner uses deterministic analysis only and blocks
   HIGH and CRITICAL findings. The hook is an early warning; review and CI are
   the enforcement.
 

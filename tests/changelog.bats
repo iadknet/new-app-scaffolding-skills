@@ -90,6 +90,7 @@ fi
 
 @test "release check accepts a complete generated release section" {
 prepare_first_release
+git -C "$project" update-ref refs/remotes/origin/main HEAD
 run_release_check
 }
 
@@ -129,4 +130,12 @@ git -C "$project" commit -m 'chore: prepare v0.1.0' >/dev/null
 run run_release_check
 [ "$status" -ne 0 ]
 [[ "$output" == *"must list every non-merge commit"* ]]
+}
+
+@test "release check refuses a local preparation commit ahead of origin/main" {
+prepare_first_release
+git -C "$project" update-ref refs/remotes/origin/main HEAD^
+run run_release_check
+assert_failure
+[[ "$output" == *"reviewed origin/main"* ]]
 }

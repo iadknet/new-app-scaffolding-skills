@@ -22,9 +22,8 @@ check_answer_set() {
   git config user.email 'template-test@example.invalid'
   git config commit.gpgsign false
 
-  # As the project kit does in a sandbox: link tools that are already
-  # installed, so make setup downloads only what this answer set adds.
-  ln -s "$ROOT/.tools" .tools
+  # Exercise a cold host install once. Other renders reuse the tool cache.
+  if [ "$1/$2" != none/false ]; then ln -s "$ROOT/.tools" .tools; fi
 
   run make setup
   assert_success
@@ -63,7 +62,8 @@ check_answer_set() {
   [ ! -e kits/workflow ]
   run make --no-print-directory -f Makefile -f "$ROOT/tests/fixtures/go-version.mk" go-version
   assert_success
-  [[ "$output" = *"go1.27.1"* ]]
+  pinned=$(sed -n 's|.*golang/go@\(go[0-9.]*\).*|\1|p' kits/project/aqua.yaml)
+  [[ -n "$pinned" && "$output" = *" $pinned "* ]]
 }
 
 @test "stack go, workflow kit: setup, check and the commit hook work" {
@@ -78,7 +78,7 @@ check_answer_set() {
   git init -q -b main
   ln -s "$ROOT/.tools" .tools
   make setup >/dev/null
-  printf 'module example.com/probe\n\ngo 1.27.1\n' >go.mod
+  printf 'module example.com/probe\n\ngo 1.22\n' >go.mod
   printf '// Package probe is a test fixture.\npackage probe\n\n// Answer returns the answer.\nfunc Answer() int { return 42 }\n' >probe.go
   printf 'package probe\n\nimport "testing"\n\nfunc TestAnswer(t *testing.T) {\n\tif Answer() != 42 {\n\t\tt.Fatal("wrong answer")\n\t}\n}\n' >probe_test.go
   run make --no-print-directory -f Makefile -f "$ROOT/tests/fixtures/go-version.mk" go-check

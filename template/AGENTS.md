@@ -1,12 +1,11 @@
 # Agent rules
 
 You work in a Docker sandbox (`sbx`), on your own clone of this repository.
-Nothing you do reaches the owner's checkout until they fetch your branch.
+Work only in the clone. Do not read private files from the host source mount.
 
 - Work on a branch, not on `main`, and commit in small steps.
-- Do not push. The sandbox holds no GitHub credential; the owner fetches your
-  branch, reviews the diff and pushes.
-- Commits are signed through a forwarded key that can only sign. Leave Git's
+- Do not push or request GitHub credentials. The owner reviews and publishes.
+- Use the forwarded signing key for commits only. Leave Git's
   signing settings alone.
 - The pre-commit hook runs `make project-precommit`. When it refuses a commit,
   fix the cause. Do not pass `--no-verify`.

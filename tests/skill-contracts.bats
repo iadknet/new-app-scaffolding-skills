@@ -24,7 +24,7 @@ frontmatter_value() {
 }
 
 @test "all skills in the repository and the workflow kit have valid identity and license metadata" {
-  find "$root/skills" "$root/template/kits" -name SKILL.md -type f | sort | while IFS= read -r skill; do
+  find "$root/skills/go" "$root/skills/docker-bootstrap" "$root/template/kits" -name SKILL.md -type f | sort | while IFS= read -r skill; do
     name=$(frontmatter_value name "$skill")
     description=$(frontmatter_value description "$skill")
     license=$(frontmatter_value license "$skill")

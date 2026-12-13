@@ -14,12 +14,12 @@ chmod +x "$project/scripts/dependency-audit"
 }
 
 @test "dependency audit succeeds when no dependency roots exist" {
-(cd "$project" && scripts/dependency-audit --require-tools >/dev/null)
+(cd "$project" && scripts/dependency-audit >/dev/null)
 }
 
 @test "dependency audit requires a scanner for a detected lockfile" {
 touch "$project/package-lock.json"
-if (cd "$project" && AQUA_ROOT_DIR="$project/.tools/aqua" PATH="$project/.tools/aqua/bin:$PATH" scripts/dependency-audit --require-tools >/dev/null 2>&1); then
+if (cd "$project" && AQUA_ROOT_DIR="$project/.tools/aqua" PATH="$project/.tools/aqua/bin:$PATH" scripts/dependency-audit >/dev/null 2>&1); then
   printf 'dependency-audit: required scanner absence was accepted\n' >&2
   exit 1
 fi
@@ -34,7 +34,7 @@ printf '%s\n' "$*" >>"$OSV_SCANNER_LOG"
 EOF
 chmod +x "$project/.tools/aqua/bin/osv-scanner"
 log=$tmp/invocations
-(cd "$project" && AQUA_ROOT_DIR="$project/.tools/aqua" PATH="$project/.tools/aqua/bin:$PATH" OSV_SCANNER_LOG=$log scripts/dependency-audit --require-tools)
+(cd "$project" && AQUA_ROOT_DIR="$project/.tools/aqua" PATH="$project/.tools/aqua/bin:$PATH" OSV_SCANNER_LOG=$log scripts/dependency-audit)
 grep -Fx 'scan source --recursive .' "$log" >/dev/null || {
   printf 'dependency-audit: scanner did not receive the expected source scan command\n' >&2
   exit 1

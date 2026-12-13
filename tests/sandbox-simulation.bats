@@ -18,14 +18,15 @@ setup() {
   ROOT=$(repo_root)
   FIXTURES="$ROOT/tests/fixtures"
   PROJECT="$BATS_TEST_TMPDIR/project"
-  NAME="sandbox-simulation-$BATS_TEST_NUMBER"
+  NAME="sandbox-simulation-$(uuidgen | tr '[:upper:]' '[:lower:]')"
+  IMAGES=()
   unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
 }
 
 teardown() {
   [ "${RUN_SANDBOX_SIMULATION:-}" = 1 ] || return 0
-  docker rm --force "$NAME" >/dev/null 2>&1 || :
-  docker image rm "$NAME" "$NAME-project" "$NAME-workflow" >/dev/null 2>&1 || :
+  if [ -n "${CONTAINER_ID:-}" ]; then docker rm --force "$CONTAINER_ID" >/dev/null; fi
+  if [ "${#IMAGES[@]}" -gt 0 ]; then docker image rm "${IMAGES[@]}" >/dev/null; fi
 }
 
 # The INDEXth install command of the rendered project kit, as written.
@@ -47,9 +48,12 @@ simulate() {
 
   # The kit images, each built from its kit folder as sbx builds it.
   docker build --quiet -t "$NAME-project" -f kits/project/project.dockerfile kits/project
-  set -- "$@" --build-arg "PROJECT_KIT=$NAME-project"
+  IMAGES+=("$NAME-project")
+  base=$(awk '/^FROM / {print $2; exit}' kits/project/project.dockerfile)
+  set -- "$@" --build-arg "PROJECT_KIT=$NAME-project" --build-arg "BASE_IMAGE=$base"
   if [ "$2" = true ]; then
     docker build --quiet -t "$NAME-workflow" -f kits/workflow/workflow.dockerfile kits/workflow
+    IMAGES+=("$NAME-workflow")
     set -- "$@" --build-arg "WORKFLOW_KIT=$NAME-workflow"
   fi
   stack=$1 workflow_kit=$2
@@ -57,7 +61,8 @@ simulate() {
   docker build --quiet -t "$NAME" "$@" "$FIXTURES/sandbox-simulation"
 
   # The stand-in sandbox, with the agent's own clone as sbx --clone makes it.
-  docker run --detach --name "$NAME" "$NAME" sleep infinity
+  IMAGES+=("$NAME")
+  CONTAINER_ID=$(docker run --detach --name "$NAME" "$NAME" sleep infinity)
   docker cp --quiet "$PROJECT" "$NAME:/source"
   docker cp --quiet "$FIXTURES" "$NAME:/fixtures"
   docker exec "$NAME" chown -R agent:agent /source
@@ -84,12 +89,15 @@ simulate() {
   git remote add sandbox-demo "$BATS_TEST_TMPDIR/clone"
   git config remote.sandbox-demo.fetch '+refs/heads/*:refs/sandboxes/demo/*'
   git config gpg.ssh.allowedSignersFile "$BATS_TEST_TMPDIR/allowed-signers"
+  git -C "$BATS_TEST_TMPDIR/clone" tag agent-tag
+  ln -s "$ROOT/.tools" .tools
   main=$(git rev-parse main)
 
   run make --no-print-directory SANDBOX=demo sandbox-fetch
   assert_success
   [[ "$output" = *"agent/work  "*"feat: add a probe"* ]]
 
+  [ -z "$(git tag --list agent-tag)" ]
   run make --no-print-directory SANDBOX=demo BRANCH=agent/work sandbox-review
   assert_success
   [[ "$output" = *'Good "git" signature for agent@example.invalid'* ]]

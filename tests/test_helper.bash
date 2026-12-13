@@ -30,10 +30,13 @@ assert_failure() {
   }
 }
 
-# render_project DEST STACK WORKFLOW_KIT: render the template with Copier, as
-# a user would, without --trust. --vcs-ref HEAD takes the working tree, not
-# the latest release tag.
+# Copy only the template inputs. Local worktrees and unrelated untracked
+# files must never enter Copier's temporary Git repository.
 render_project() {
-  "$(repo_root)/.tools/bin/copier" copy --quiet --vcs-ref HEAD --defaults \
-    -d stack="$2" -d workflow_kit="$3" "$(repo_root)" "$1"
+  local root source
+  root=$(repo_root)
+  source=$(mktemp -d "$BATS_TEST_TMPDIR/source.XXXXXX")
+  cp -R "$root/copier.yml" "$root/template" "$source/"
+  "$root/.tools/bin/copier" copy --quiet --defaults \
+    -d stack="$2" -d workflow_kit="$3" "$source" "$1"
 }

@@ -1,26 +1,27 @@
 #!/bin/sh
 set -eu
 
-require_tools=0
-if [ "${1:-}" = --require-tools ]; then
-  require_tools=1
-  shift
-fi
-
 staged=0
 if [ "${1:-}" = --staged ]; then
   staged=1
   shift
 fi
 
+llm_flag=
+if [ "${1:-}" = --use-llm ]; then
+  if [ -n "${CI:-}" ]; then
+    printf 'skill-check: LLM analysis is for local runs only\n' >&2
+    exit 2
+  fi
+  : "${SKILL_SCANNER_LLM_MODEL:?set a model for the local LLM scan}"
+  llm_flag=--use-llm
+  shift
+fi
+
 scanner=$PWD/.tools/bin/skill-scanner
 if [ ! -x "$scanner" ]; then
-  if [ "$require_tools" -eq 1 ]; then
-    printf 'skill-check: Cisco AI Skill Scanner is missing; run make setup\n' >&2
-    exit 1
-  fi
-  printf 'skill-check: Cisco AI Skill Scanner is not installed; skipping. Run make setup for skill security scanning.\n'
-  exit 0
+  printf 'skill-check: Cisco AI Skill Scanner is missing; run make setup\n' >&2
+  exit 1
 fi
 
 # For the commit hook: scan what is staged, not what is on disk, so a partly
@@ -33,7 +34,8 @@ if [ "$staged" -eq 1 ]; then
 fi
 
 roots_found=0
-for skill_root in skills .agents/skills .claude/skills kits/workflow/skills; do
+[ "$#" -gt 0 ] || set -- skills .agents/skills .claude/skills kits/workflow/skills
+for skill_root do
   [ -d "$skill_root" ] || continue
   roots_found=1
   LITELLM_LOCAL_MODEL_COST_MAP=True ORT_DISABLE_TELEMETRY=1 \
@@ -43,8 +45,7 @@ for skill_root in skills .agents/skills .claude/skills kits/workflow/skills; do
     --use-behavioral \
     --use-trigger \
     --policy balanced \
-    --fail-on-severity high \
-    "$@"
+    --fail-on-severity high ${llm_flag:+"$llm_flag"}
 done
 
 if [ "$roots_found" -eq 0 ]; then

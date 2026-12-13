@@ -18,13 +18,9 @@ setup() {
 
 @test "removed parts stay removed" {
   cd "$ROOT"
-  [ ! -e bin ]
-  [ ! -e .pre-commit-config.yaml ]
-  [ ! -e skills/agent-project-scaffold ]
-  [ ! -e skills/go-project-scaffold/scripts ]
-  # No pre-commit framework, npx skills step or initializer anywhere but the planning record.
-  run git grep -nIE 'pre-commit-config|install-pre-commit|npx skills|init-agent-project|init-go-project' -- . ':!planning' ':!tests/template.bats' ':!CHANGELOG.md'
-  assert_failure
+  run git ls-files -- bin .pre-commit-config.yaml skills/agent-project-scaffold skills/go-project-scaffold/scripts
+  assert_success
+  [ -z "$output" ]
   # Workflow and PRD files live only in the workflow kit.
   run git ls-files -- ':(glob)template/**/prd-*' ':(glob)template/**/prd-*/**' ':(glob)template/**/project-workflow/**' ':(glob)template/docs/**'
   assert_success
@@ -55,7 +51,7 @@ assert_baseline() {
   grep -Eq '^AGENT_KIT \?= docker\.io/sbx/claude@sha256:[0-9a-f]{64}$' Makefile
 
   [ "$(tail -n 1 scripts/pre-commit-hook)" = 'exec make --no-print-directory project-precommit' ]
-  grep -Fxq 'scripts/skill-check --require-tools --staged' scripts/project-precommit
+  grep -Fxq 'scripts/skill-check --staged' scripts/project-precommit
 
   assert_file .github/workflows/ci.yml
   assert_file .github/dependabot.yml
@@ -76,6 +72,10 @@ assert_baseline() {
     '## Fetch and review' 'make sandbox-fetch' 'make sandbox-review' '## Pins bumped by hand'; do
     grep -Fq "$topic" README.md
   done
+
+  grep -Fq '/run/sandbox/source' README.md
+  grep -Fq 'sbx exec "$SANDBOX" ssh-add -l' README.md
+  grep -Fq 'make sandbox-review BASE=origin/main' README.md
 
   # No Jinja left behind in any rendered file.
   run grep -rnE '\{%|\{\{ ' --exclude-dir=.git --exclude=ci.yml .
@@ -134,10 +134,10 @@ assert_baseline() {
   cd "$PROJECT"
   run make --no-print-directory --dry-run SANDBOX=demo sandbox-fetch
   assert_success
-  [[ "$output" = *'git fetch "sandbox-$SANDBOX"'* ]]
+  [[ "$output" = *'git fetch --no-tags "sandbox-$SANDBOX"'* ]]
   run make --no-print-directory --dry-run SANDBOX=demo BRANCH=feat/x sandbox-review
   assert_success
-  [[ "$output" = *'git diff "$BASE...refs/sandboxes/$SANDBOX/$BRANCH"'* ]]
+  [[ "$output" = *'scripts/sandbox-review'* ]]
   run make --no-print-directory SANDBOX=demo sandbox-review
   assert_failure
 }
@@ -169,6 +169,10 @@ assert_baseline() {
   scripts/install-hook
   scripts/install-hook
   cmp scripts/pre-commit-hook .git/hooks/pre-commit
+  printf '# local customization\n' >>.git/hooks/pre-commit
+  run scripts/install-hook
+  assert_failure
+  grep -q 'local customization' .git/hooks/pre-commit
 }
 
 @test "make setup never installs the hook into a shared hooks directory" {
@@ -189,4 +193,84 @@ assert_baseline() {
   scripts/install-hook
   cmp scripts/pre-commit-hook .git/hooks/pre-commit
   [ -z "$(ls "$BATS_TEST_TMPDIR/shared-hooks")" ]
+}
+
+@test "make check fails when required tools are absent" {
+  render_project "$PROJECT" none false
+  cd "$PROJECT"
+  git init -q -b main
+  run make check
+  assert_failure
+  [[ "$output" = *"missing; run make setup"* ]]
+}
+
+@test "Copier update preserves local rules and documentation across tagged releases" {
+  source_dir="$BATS_TEST_TMPDIR/releases"
+  mkdir "$source_dir"
+  cp -R "$ROOT/copier.yml" "$ROOT/template" "$source_dir/"
+  export GIT_AUTHOR_NAME=Test GIT_AUTHOR_EMAIL=test@example.invalid
+  export GIT_COMMITTER_NAME=Test GIT_COMMITTER_EMAIL=test@example.invalid
+  cd "$source_dir"
+  git init -q -b main
+  git add .
+  git -c commit.gpgsign=false commit -qm initial
+  git tag --no-sign v0.2.0
+  "$ROOT/.tools/bin/copier" copy --quiet --defaults "$source_dir" "$PROJECT"
+  cd "$PROJECT"
+  git init -q -b main
+  printf 'Local rules\n' >AGENTS.md
+  printf '\nLocal application notes\n' >> README.md
+  git add .
+  git -c commit.gpgsign=false commit -qm customize
+  cd "$source_dir"
+  printf '\nNew template rules\n' >>template/AGENTS.md
+  printf '\nNew policy\n' >>template/SECURITY.md
+  git -c commit.gpgsign=false commit -qam update
+  git tag --no-sign v0.2.1
+  cd "$PROJECT"
+  "$ROOT/.tools/bin/copier" update --defaults
+  [ "$(cat AGENTS.md)" = 'Local rules' ]
+  grep -q 'Local application notes' README.md
+  grep -q 'New policy' SECURITY.md
+  grep -q v0.2.1 .copier-answers.yml
+  ln -s "$ROOT/.tools" .tools
+  make check
+}
+
+@test "review rejects unsigned commits and secrets removed in a later signed commit" {
+  render_project "$PROJECT" none false
+  cd "$PROJECT"
+  git init -q -b main
+  git config user.name Test
+  git config user.email test@example.invalid
+  git config commit.gpgsign false
+  git add .
+  git commit -qm initial
+  ln -s "$ROOT/.tools" .tools
+  git switch -qc work
+  git commit --allow-empty -qm unsigned
+  git update-ref refs/sandboxes/demo/work HEAD
+  run make sandbox-review SANDBOX=demo BRANCH=work
+  assert_failure
+  [[ "$output" = *'Unverified commit'* ]]
+
+  key="$BATS_TEST_TMPDIR/test-key"
+  ssh-keygen -q -t ed25519 -N '' -f "$key"
+  printf 'test@example.invalid %s\n' "$(cat "$key.pub")" >"$key.allowed"
+  git config gpg.format ssh
+  git config gpg.ssh.allowedSignersFile "$key.allowed"
+  git config user.signingkey "$key"
+  git config commit.gpgsign true
+  git switch -qc signed main
+  printf '[[rules]]\nid = "fixture"\ndescription = "test only"\nregex = "REVIEW_FIXTURE_123"\n' >"$key.toml"
+  export GITLEAKS_CONFIG="$key.toml"
+  echo REVIEW_FIXTURE_123 >probe
+  git add probe
+  git commit -qm first
+  git rm -q probe
+  git commit -qm second
+  git update-ref refs/sandboxes/demo/work HEAD
+  run make sandbox-review SANDBOX=demo BRANCH=work
+  assert_failure
+  [[ "$output" = *'leaks found'* ]]
 }

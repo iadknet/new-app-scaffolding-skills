@@ -3,7 +3,7 @@
 set -eu
 
 scripts/policy-check
-scripts/dependency-audit --require-tools
-scripts/quality-check --require-tools
+scripts/dependency-audit
+scripts/quality-check
 scripts/secret-scan staged
-scripts/skill-check --require-tools --staged
+scripts/skill-check --staged

@@ -58,16 +58,12 @@ update-checksums: ## Rewrite kits/project/aqua-checksums.json after a pin in aqu
 
 sandbox: ## Create this project's sandbox: the pinned agent on its own clone, with the kits.
 	sbx create --name "$$SANDBOX" --clone --skills off $(KITS) "$$AGENT_KIT" .
-	@printf 'Created. Start the agent with: sbx run %s\n' "$$SANDBOX"
+	@printf 'Created. Verify the signing key before starting: sbx exec %s ssh-add -l\n' "$$SANDBOX"
 
 sandbox-fetch: ## Fetch the agent's branches from the sandbox and list them. Checks nothing out.
 	sbx exec "$$SANDBOX" true
-	git fetch "sandbox-$$SANDBOX"
+	git fetch --no-tags "sandbox-$$SANDBOX"
 	@git for-each-ref --format='%(refname:lstrip=3)  %(objectname:short)  %(subject)' "refs/sandboxes/$$SANDBOX"
 
-sandbox-review: ## Show a fetched branch's commits, signatures and diff. Set BRANCH=<name>.
-	@[ -n "$$BRANCH" ] || { printf 'usage: make sandbox-review BRANCH=<name>\n' >&2; exit 2; }
-	@git check-ref-format "refs/sandboxes/$$SANDBOX/$$BRANCH" || { printf 'sandbox-review: not a valid branch name: %s\n' "$$BRANCH" >&2; exit 2; }
-	git log --show-signature "$$BASE..refs/sandboxes/$$SANDBOX/$$BRANCH"
-	git diff --stat "$$BASE...refs/sandboxes/$$SANDBOX/$$BRANCH"
-	git diff "$$BASE...refs/sandboxes/$$SANDBOX/$$BRANCH"
+sandbox-review: ## Verify, scan and inspect outgoing commits. Set BRANCH=<name>.
+	@scripts/sandbox-review

@@ -1,33 +1,50 @@
 # Contributing
 
-Contributions should keep the template small: one Copier template with no
-tasks, and no control the design in `planning/` does not list.
+Read the [architecture](docs/architecture.md) and [security model](docs/security-model.md)
+before changing a sandbox boundary. Keep the template small and task-free.
 
-## Development setup
+## Local development
 
-Install the pinned toolchain and run the repository checks:
+Install Git, Make, OpenSSH and [aqua](https://aquaproj.github.io/docs/install/)
+(`brew install aqua` on macOS). Run from the repository root:
 
 ```sh
 make setup
 make check
 ```
 
-`make check` renders all four answer sets (stack none or go, workflow kit yes
-or no) and runs each one's `make setup` and `make check`.
+Setup installs the hook, pinned tools, scanner and Copier. If you previously
+installed the old scaffold hook, inspect `git rev-parse --git-path hooks/pre-commit`
+and back up the file at that path outside the hooks directory. Move any
+custom checks into `scripts/project-precommit` before retrying setup with
+the old hook moved aside. Shared hooks directories are intentionally refused.
 
-`RUN_SANDBOX_SIMULATION=1 make test-sandbox-simulation` needs Docker and takes
-minutes. It builds the kit images and replays the sandbox flow in a container:
-the kit's install hook, a signed commit, a refused commit, fetch and review.
-It does not run `sbx`, which needs a Docker account; CI runs it on every pull
-request.
+Checks need network access for the isolated tool installation. Run
+`make quality` for a quick lint pass. The [verification guide](docs/verification.md)
+covers the optional local Docker tests and live sandbox checks. CI runs
+both Docker suites on pull requests.
+
+## Optional LLM skill scan
+
+Run `make skill-check-llm` for a second opinion on the skills in your local
+checkout. The regular `make check`, commit hook and CI use deterministic
+analysis. With Ollama running and a model already downloaded, set the model
+to an installed name from `ollama list`:
+
+```sh
+SKILL_SCANNER_LLM_MODEL=ollama/llama3 make skill-check-llm
+```
+
+Ollama runs the model on your machine. A hosted provider can receive skill
+contents, including untracked local skills. The LLM adds per-skill analysis.
+Cross-skill warnings from the pinned scanner still require manual review.
+See the [scanner's provider guide](https://cisco-ai-defense.github.io/docs/skill-scanner/llm-providers).
 
 ## Pull requests
 
-- Keep changes focused and include tests for observable behavior.
-- Preserve support for both Ubuntu and macOS.
-- Keep GitHub Actions pinned to full commit SHAs with read-only permissions.
-- Update the root README and `template/README.md.jinja` when behavior changes.
-- Record the commands run and their results in the pull request.
+- Test observable behavior on Ubuntu and macOS.
+- Keep actions pinned to commit SHAs with read-only permissions.
+- Update the relevant guides and generated README when behavior changes.
+- Include commands run and results. Identify any unverified assumptions.
 
-Report suspected vulnerabilities through the private process in
-[`SECURITY.md`](SECURITY.md), not through a public issue.
+Report suspected vulnerabilities [privately](SECURITY.md).

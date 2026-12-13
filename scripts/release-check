@@ -66,6 +66,12 @@ cmp -s "$tmp/expected" "$tmp/actual" || {
   exit 1
 }
 
+if ! remote_main=$(git rev-parse --verify refs/remotes/origin/main 2>/dev/null) ||
+  [ "$remote_main" != "$(git rev-parse HEAD)" ]; then
+  printf 'release-check: fetch origin and check out the reviewed origin/main commit before tagging\n' >&2
+  exit 1
+fi
+
 make check
 
 printf 'Release checks passed for %s.\n' "$1"

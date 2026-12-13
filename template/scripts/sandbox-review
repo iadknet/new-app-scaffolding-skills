@@ -1,0 +1,20 @@
+#!/bin/sh
+# Run from the trusted host checkout. Freeze the range before inspecting it.
+set -eu
+[ -n "$BRANCH" ] || { echo 'usage: make sandbox-review BRANCH=<name>' >&2; exit 2; }
+ref=refs/sandboxes/$SANDBOX/$BRANCH
+git check-ref-format "$ref" || { echo 'sandbox-review: not a valid branch name' >&2; exit 2; }
+base_commit=$(git rev-parse --verify --end-of-options "$BASE^{commit}")
+tip=$(git rev-parse --verify --end-of-options "$ref^{commit}")
+range=$base_commit..$tip
+commits=$(git rev-list "$range")
+[ -n "$commits" ] || { echo 'No outgoing commits.' >&2; exit 1; }
+for commit in $commits; do
+  git verify-commit "$commit" || { echo "Unverified commit $commit" >&2; exit 1; }
+done
+# Include merge changes and commits whose changes were subsequently reverted.
+"$AQUA_ROOT_DIR/bin/gitleaks" git --redact --no-banner --log-opts="--full-history -m $range" .
+git log --patch -m "$range"
+git diff --stat "$base_commit...$tip"
+git diff "$base_commit...$tip"
+printf 'Reviewed tip: %s\n' "$tip"

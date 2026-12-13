@@ -1,13 +1,6 @@
 #!/bin/sh
 set -eu
 
-require_tools=0
-if [ "${1:-}" = --require-tools ]; then
-  require_tools=1
-  shift
-fi
-[ "$#" -eq 0 ] || { printf 'Usage: scripts/dependency-audit [--require-tools]\n' >&2; exit 2; }
-
 has_lockfile() {
   find . \
     -type d \( -name .git -o -name .tools -o -name node_modules \) -prune -o \
@@ -26,12 +19,8 @@ fi
 
 scanner=${AQUA_ROOT_DIR:-.tools/aqua}/bin/osv-scanner
 if [ ! -x "$scanner" ]; then
-  if [ "$require_tools" -eq 1 ]; then
-    printf 'dependency-audit: OSV-Scanner is missing; run make setup\n' >&2
-    exit 1
-  fi
-  printf 'dependency-audit: OSV-Scanner is not installed; skipping. Run make setup for dependency scanning.\n'
-  exit 0
+  printf 'dependency-audit: OSV-Scanner is missing; run make setup\n' >&2
+  exit 1
 fi
 
 osv-scanner scan source --recursive .

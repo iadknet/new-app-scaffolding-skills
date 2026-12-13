@@ -3,99 +3,72 @@
 [![Tests](https://github.com/iadknet/new-app-scaffolding-skills/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/iadknet/new-app-scaffolding-skills/actions/workflows/test.yml?query=branch%3Amain)
 [![License: MIT](https://img.shields.io/github/license/iadknet/new-app-scaffolding-skills)](LICENSE)
 
-Scaffolding for starting new agentic coding projects in a security-focused
-manner. This repository is one [Copier](https://copier.readthedocs.io/)
-template. A project rendered from it is built by a coding agent inside a
-[Docker sandbox](https://docs.docker.com/ai/sandboxes/) (`sbx`):
+Start a project where a coding agent can write, test and commit code in a
+[Docker sandbox](https://docs.docker.com/ai/sandboxes/). You fetch the
+agent's branch, review the outgoing commits and decide what to publish.
 
-- The agent works on its own clone, with pinned tools from an image.
-- It signs its commits with a key that can only sign.
-- It holds no GitHub credential, so it cannot push. Its work leaves the
-  sandbox only when the owner fetches the branch, reviews the diff and pushes.
-- CI, required on `main` by a ruleset, runs the same checks the agent's commit
-  hook runs.
-
-The design and its proofs are in
-[`planning/scaffolding-reimagine-handoff.md`](planning/scaffolding-reimagine-handoff.md);
-[`planning/scaffolding-boundaries.html`](planning/scaffolding-boundaries.html)
-shows where each part lives.
+One [Copier](https://copier.readthedocs.io/) template provides pinned tools,
+SSH commit signing, dependency and secret scanning, and GitHub Actions CI.
+Choose Go or a language-neutral starting point. Add a planning workflow
+if you want explicit approval before implementation.
 
 ## Create a project
 
-You need Git, Make, Copier, Docker Desktop and `sbx`.
+Install Git and Copier. To use the generated workflow you'll also need Make,
+OpenSSH, [aqua](https://aquaproj.github.io/docs/install/), Docker Desktop,
+`sbx`, a Docker account and access to the selected coding agent.
 
 ```sh
-copier copy gh:iadknet/new-app-scaffolding-skills my-project
+copier copy --vcs-ref major-refactor gh:iadknet/new-app-scaffolding-skills my-project
 cd my-project
-git init -b main && git add -A && git commit -m "chore: scaffold project"
 ```
 
-Then follow the project's own README, the signing key first, before you run
-`make sandbox`: without that step a sandbox may be handed your everyday SSH
-keys.
+Use this branch until the first Copier release, `v0.2.0`. The earlier
+`v0.1.0` tag contains shell initializers. Once released, omit
+`--vcs-ref major-refactor` to use the latest tag. Copier needs no `--trust`.
 
-Copier renders the latest release tag. The template starts with `v0.2.0`;
-`v0.1.0` is the earlier shell-script design and cannot be rendered. Until
-`v0.2.0` is tagged, add `--vcs-ref <branch>`.
-
-The template has no tasks, migrations or Jinja extensions, so Copier never
-asks for `--trust`. It asks three questions:
-
-| Question | Answers | Effect |
-| --- | --- | --- |
-| `project_name` | text | README title and the project kit's display name |
-| `stack` | `none`, `go` | `go` adds Go and golangci-lint to the pinned tools, with Go checks in `make check` |
-| `workflow_kit` | yes, no | adds `kits/workflow`: five PRD workflow skills and the PRD commands, for the sandbox only |
-
-The rendered project's own README covers host setup, the signing key, the
-`main` ruleset, fetch and review, and the pins that are bumped by hand. Take a
-newer template release into a project with `copier update`.
-
-## What a rendered project holds
-
-| Path | Holds |
+| Question | What to choose |
 | --- | --- |
-| `Makefile` | `setup`, `check`, `sandbox`, `sandbox-fetch`, `sandbox-review` |
-| `kits/project/` | The project kit: tool image, install hook that runs `make setup` in the clone, commit signing. Also the one pin list, `aqua.yaml` with its checksums, read by the image build, `make setup` and CI |
-| `kits/workflow/` | Optional. The workflow skills and PRD commands, delivered to the agent by `sbx` |
-| `scripts/` | The checks. `scripts/pre-commit-hook` is a plain Git hook that calls `make project-precommit`; the skill scanner is one line of `scripts/project-precommit` |
-| `.github/` | CI, Dependabot, and the `main` ruleset file |
-| `AGENTS.md`, `SECURITY.md`, `README.md` | Agent rules, the security policy, and the owner's steps |
+| `project_name` | The title of the project README and sandbox kit |
+| `stack` | `none` for shared checks only, or `go` for Go, formatting, lint, tests and module updates |
+| `workflow_kit` | Choose yes for a product requirements document (PRD) workflow with creation, approval, staged implementation, final review and archival. Choose no for an open-ended workflow. |
 
-## Repository layout
+**Continue in the new project's README.** It walks you through the first
+commit, GitHub setup, signing, sandbox creation and your first pull request.
 
-- `copier.yml` holds the questions; `template/` is what Copier renders.
-- `skills/docker-bootstrap/` is a separate agent skill that adds a
-  production-parity Dockerfile, a canonical `compose.yaml` and a Trivy gate to
-  an existing application. Copy the folder into your agent's skills directory
-  to use it. It needs Docker with Compose v2 and the Minimus plugin.
-- `skills/go-project-scaffold/assets/project-skills/` holds ten Go skills kept
-  from the earlier scaffold. The template does not render them.
-- `tests/` renders all four answer sets and runs each one's `make setup` and
-  `make check`, a commit through the hook, and a commit the skill scanner
-  must refuse.
+> **Before starting a sandbox, keep secrets outside the project directory.**
+> Clone mode lets the agent read the host checkout, including ignored files
+> and uncommitted changes. Keeping publication under your control also
+> requires a dedicated signing agent and no GitHub credentials in the sandbox.
 
-## Development
+## How it works
 
-```sh
-brew install aqua   # or https://aquaproj.github.io/docs/install/
-make setup          # pinned tools, the skill scanner, Copier, and the Git hook
-make check          # ShellCheck, actionlint, all tests, the skill scanner
+```text
+Copier → project on your host → sandbox clone → signed commits
+              ↑                                     │
+              └────────── fetch and review ──────────┘
+              │
+              └── owner pushes reviewed commit → pull request → CI → main
 ```
 
-`make check` needs network access the first time, for the tools of the Go
-answer sets. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- [Architecture](docs/architecture.md) explains the components, the two
+  kits and where to make changes.
+- [Security model](docs/security-model.md) describes what the agent can read,
+  what the owner must configure and what CI enforces.
+- [Verification](docs/verification.md) lists automated coverage and checks
+  that require a real sandbox.
+- [Contributing](CONTRIBUTING.md) covers development setup and testing.
+  [Releasing](RELEASING.md) covers versioning and publication.
 
-## Releases
+## Standalone skills
 
-Projects update from Git tags, so releases are stable Semantic Versioning
-tags. See [RELEASING.md](RELEASING.md).
+These are independent of the generated project. Copy the individual skill
+folder into your agent's skills directory to use it.
 
-## Contributing and support
+- [Docker bootstrap](skills/docker-bootstrap/SKILL.md) adds a Dockerfile,
+  Compose configuration and a Trivy check to an existing application.
+  It uses Docker Compose v2 and the Minimus plugin.
+- [Go skills](skills/go/) cover style, testing, concurrency, security and
+  other Go practices. Choosing the Go stack installs tools only.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SUPPORT.md](SUPPORT.md) and
-[SECURITY.md](SECURITY.md).
-
-## License
-
-[MIT](LICENSE)
+[Support](SUPPORT.md) · [Report a vulnerability](SECURITY.md) · [MIT license](LICENSE)

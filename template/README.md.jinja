@@ -1,173 +1,214 @@
 # {{ project_name }}
 
-This project is built by a coding agent inside a Docker sandbox (`sbx`). The
-agent works on its own clone, signs its commits with a key that can only sign,
-and holds no GitHub credential. Its work reaches you as a branch that you
-fetch, review and push.
+A coding agent works on a branch in a [Docker sandbox](https://docs.docker.com/ai/sandboxes/).
+You fetch its commits, review them on the host and push the exact revision
+you approved. See [SECURITY.md](SECURITY.md) for the assumptions.
+
+[Host setup](#host-setup) · [The sandbox](#the-sandbox) · [Fetch and review](#fetch-and-review) · [Checks](#checks) · [Updates](#template-updates)
 
 ## Host setup
 
-Install once on your machine:
+Use Git with SSH signing support, OpenSSH, Make, [aqua](https://aquaproj.github.io/docs/install/),
+[Docker Desktop](https://docs.docker.com/desktop/), Docker Sandboxes (`sbx`)
+and a Docker account. The examples use an authenticated GitHub CLI (`gh`)
+on the host. Keep the coding agent's service login separate from GitHub.
 
-- Git and Make.
-- [Docker Desktop](https://docs.docker.com/desktop/) and
-  [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) (`sbx`).
-- [Copier](https://copier.readthedocs.io/), to take template updates with
-  `copier update`.
-- Optional: [aqua](https://aquaproj.github.io/docs/install/) (`brew install aqua`),
-  only if you also want to run `make setup` and `make check` on the host.
+> **Keep secrets outside this directory.** Docker also mounts the host
+> workspace read-only at `/run/sandbox/source`. The agent can read ignored
+> files such as `.env`, uncommitted changes and Git configuration. Never
+> embed credentials in a remote URL.
 
-Do not store a `github` secret with `sbx` (`sbx secret set github …`). It
-would let every sandbox reach GitHub as you.
+### First commit and GitHub repository
 
-## First steps
+In the newly rendered directory, run these commands once. If Git is already
+initialized, skip `git init`. Check your Git name and email before committing.
 
 ```sh
 git init -b main
+make setup
+make check
 git add -A
+git diff --cached --stat
 git commit -m "chore: scaffold project"
 ```
 
-The agent starts from the last commit, so commit before you create a sandbox.
-{%- if stack == 'go' %}
-
-This project uses Go. Go and golangci-lint are pinned in
-`kits/project/aqua.yaml` and installed in `.tools/aqua/bin`, which only `make`
-puts on `PATH`. Create the module once, in the sandbox or on a host that ran
-`make setup`, from the project folder:
+If you have no remote yet, choose an unused repository name and create a
+private repository. For an existing empty repository, use `git remote add
+origin URL` and `git push -u origin main` instead.
 
 ```sh
-export AQUA_CONFIG="$PWD/kits/project/aqua.yaml" AQUA_ROOT_DIR="$PWD/.tools/aqua" PATH="$PWD/.tools/aqua/bin:$PATH"
-go mod init <module path>
+gh repo create "$(basename "$PWD")" --private --source=. --remote=origin --push
+gh run list --branch main
 ```
 
-`make check` then also runs the formatter check, the linter and the tests.
-{%- endif %}
+### Ruleset for `main`
 
-### Signing key (once per machine)
-
-The sandbox signs commits through an SSH agent on your machine. Give it a
-dedicated key that GitHub accepts for signing only:
-
-1. Create a new key, for example `ssh-keygen -t ed25519 -f ~/.ssh/sandbox-signing`.
-2. Add its public half to GitHub under **Settings → SSH and GPG keys** with key
-   type **Signing key**. Do not add it as an authentication key.
-3. Load it into an SSH agent that holds no other key and listens on a fixed
-   socket path.
-4. Point every sandbox at that agent and restart the daemon:
-
-   ```sh
-   sbx settings set ssh.agentSocketPath <socket path>
-   sbx daemon restart
-   ```
-
-5. Check it: in a sandbox created and entered from an ordinary shell,
-   `ssh-add -L` must list only the signing key.
-
-Without step 4 a sandbox uses the SSH agent of whoever created or last entered
-it, which may hold your everyday keys. With no agent at all, `make sandbox` is
-refused, so the agent never commits unsigned without notice.
-
-To see the signatures in `make sandbox-review`, tell Git which key to trust:
+Wait for the initial CI run to pass. In GitHub, go to **Settings → Rules →
+Rulesets → New ruleset → Import a ruleset** and select
+`.github/rulesets/main.json`. Alternatively, run this once from the project:
 
 ```sh
-echo "$(git config user.email) $(cat ~/.ssh/sandbox-signing.pub)" >> ~/.ssh/allowed_signers
-git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers
+gh api --method POST 'repos/{owner}/{repo}/rulesets' --input .github/rulesets/main.json
 ```
 
-### Ruleset for `main` (once per repository)
+Confirm that `main` is the default branch and that `check` and
+`actions-security` are required. [Ruleset availability](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)
+depends on your plan and visibility. If unavailable, CI reports results
+without preventing a merge. Keep private projects private.
 
-`.github/rulesets/main.json` makes the two CI jobs required on `main`. After
-the repository exists on GitHub, import it: **Settings → Rules → Rulesets →
-New ruleset → Import a ruleset**, or
+### Signing key
+
+Use a new key registered on GitHub **only as a signing key**. Never reuse
+a login key. Skip generation if you already have this dedicated key.
 
 ```sh
-gh api --method POST repos/<owner>/<repository>/rulesets --input .github/rulesets/main.json
+mkdir -p ~/.ssh
+ssh-keygen -t ed25519 -f ~/.ssh/sandbox-signing
+cat ~/.ssh/sandbox-signing.pub
 ```
 
-From then on GitHub updates `main` only with commits on which both CI jobs
-passed, so changes go through a branch or pull request first. Not checked:
-whether GitHub enforces rulesets on a private repository of a free account.
+Add that public key under **GitHub Settings → SSH and GPG keys → New SSH
+key → Signing key**. Start a separate SSH agent at a fixed socket. These
+commands leave your ordinary shell's SSH agent selection unchanged.
+
+```sh
+sock="$HOME/.ssh/sandbox-signing.sock"
+ssh-agent -a "$sock" -s
+SSH_AUTH_SOCK="$sock" ssh-add "$HOME/.ssh/sandbox-signing"
+SSH_AUTH_SOCK="$sock" ssh-add -l
+ssh-keygen -lf "$HOME/.ssh/sandbox-signing.pub"
+```
+
+Expect exactly one loaded key with the same SHA256 fingerprint. After a
+reboot, repeat the agent startup and loading steps. If the socket exists,
+check it with the `ssh-add -l` command first. If unreachable, confirm the
+old agent has stopped before moving the stale socket aside and restarting.
+
+The [fixed socket setting](https://docs.docker.com/ai/sandboxes/configuration/settings/)
+affects **every sandbox on this machine**. Finish other sandbox sessions
+before restarting the daemon. Without this setting, ordinary SSH keys may
+be forwarded when you create or enter a sandbox.
+
+```sh
+sbx settings set ssh.agentSocketPath "$sock"
+sbx daemon restart
+sbx secret ls --service github
+```
+
+Stop if a GitHub secret is available to this sandbox. Remove its access
+before proceeding. The kit does not enforce the identity of the forwarded
+key or the absence of other credentials.
+
+Trust only the dedicated public key for this project's SSH review. Repeat
+this step in each new host checkout.
+
+```sh
+signers=$(git rev-parse --path-format=absolute --git-path sandbox-allowed-signers)
+printf '%s %s\n' "$(git config user.email)" "$(cat ~/.ssh/sandbox-signing.pub)" > "$signers"
+git config --local gpg.ssh.allowedSignersFile "$signers"
+```
 
 ## The sandbox
 
+Commit changes first. Docker builds the local kits on your host, so review
+their contents before creation. Use a short, unique sandbox name. Keep the
+same `SANDBOX` value for fetch and review.
+
 ```sh
-make sandbox           # create it: the pinned agent, on its own clone, with the kits
-sbx run <sandbox>      # start the agent; the sandbox is named after this folder
+export SANDBOX=my-project
+make sandbox
+sbx exec "$SANDBOX" ssh-add -l
 ```
 
-`make sandbox` passes `kits/project` to `sbx`
-{%- if workflow_kit %}, and `kits/workflow` with the PRD workflow skills and
-commands{% endif %}. The project kit:
+**Before starting the agent**, check for exactly the dedicated fingerprint
+again, including from a second ordinary shell. If a key differs or is missing,
+stop the sandbox and recheck the fixed socket, daemon and loaded keys.
+Once verified, run `sbx run "$SANDBOX"` and ask the agent to work on a new
+branch, run `make check` and commit its work.
 
-- builds the tool image from `kits/project/` (the pinned tools, at
-  `/opt/project-tools`),
-- links those tools into the clone and runs `make setup` there, which installs
-  the commit hook,
-- turns on commit signing through the forwarded SSH agent,
-- allows `api.osv.dev`, which Docker's default network policy lacks.
+The project kit links the image tools into the clone, installs the Git hook,
+configures signing and adds `api.osv.dev` to Docker's default network policy.
+After a kit change, fetch all work before removing and recreating the sandbox.
+Unfetched commits are lost on removal.
+{%- if stack == 'go' %}
 
-The sandbox runs under Docker's default network policy. The tool image is
-built by Docker Desktop on the host, outside the `sbx` proxy: what guards those
-downloads is the pinned versions and checksums and aqua's attestation checks,
-not the network policy.
+### Go
 
-A sandbox keeps the kits it was created with. After a change under `kits/`,
-remove the sandbox and create it again.
+Initialize a root module once in the clone, using your actual module path.
+The pinned Go tools are on Make's path. To use them directly in a shell:
+
+```sh
+export AQUA_CONFIG="$PWD/kits/project/aqua.yaml" AQUA_ROOT_DIR="$PWD/.tools/aqua" PATH="$PWD/.tools/aqua/bin:$PATH"
+go mod init example.com/my-project
+```
+
+Formatting, lint and tests run once the module contains a Go package.
+{%- endif %}
+{%- if workflow_kit %}
+
+### Planning workflow
+
+Ask the agent to draft a product requirements document (PRD) first.
+The workflow kit provides `prd-new`, `prd-index`, `prd-check` and
+`prd-archive` in the sandbox. Review and approve the plan before staged
+implementation. After final review, archive the completed PRD. The files
+live under `docs/prds/` and should be committed with the work.
+{%- endif %}
 
 ## Fetch and review
 
-The agent cannot push. Two commands bring its work to you:
+On the trusted host checkout, update your view of GitHub and fetch the
+sandbox branches. Set `branch` to a listed name. Read the name as data
+using `read` so the shell never evaluates pasted branch text.
 
 ```sh
-make sandbox-fetch                    # start the sandbox if needed, fetch, list its branches
-make sandbox-review BRANCH=<name>     # a listed branch: commits with signatures, then the diff against main
+git fetch origin
+make sandbox-fetch
+printf 'Sandbox branch? '
+IFS= read -r branch
+make sandbox-review BASE=origin/main BRANCH="$branch"
 ```
 
-Neither checks anything out. Review the diff before you do: checking the
-agent's branch out and running its `make` targets runs its code on your
-machine. Treat the branch like a pull request from an untrusted contributor,
-and read changes under `kits/`, `.github/`, `scripts/` and the `Makefile` with
-the most care.
+Review verifies every outgoing signature and scans the complete range with
+Gitleaks, including intermediate commits. It shows each patch and the net
+diff. Inspect changes to kits, workflows, scripts and Makefiles carefully.
+Do not check out or run unreviewed code. If a check fails, stop and
+investigate. A valid signature alone does not establish that the code is safe.
 
-When the diff is good, push it and let CI run:
+After approval, copy the full **Reviewed tip** ID printed by the command.
+Choose a fresh destination branch. Publishing exposes the entire history to
+everyone with repository access, before CI runs.
 
 ```sh
-git branch <name> refs/sandboxes/<sandbox>/<name>   # a local branch; checks nothing out
-git push -u origin <name>
-gh pr create --head <name> --fill
+printf 'Reviewed commit ID? '
+IFS= read -r tip
+git push origin "$tip:refs/heads/review/first-change"
+gh pr create --base main --head review/first-change --fill
 ```
-
-Fetched branches stay under `refs/sandboxes/` after the sandbox is stopped or
-removed. Commits that were never fetched are lost when it is removed.
 
 ## Checks
 
-| Command | What it runs |
-|---|---|
-| `make setup` | Downloads every pinned tool into `.tools` and installs the Git pre-commit hook; it refuses to overwrite a hook it did not install. In a sandbox the tools are already in the image. |
-| `make check` | Workflow and dependency policy, ShellCheck, actionlint, the skill scanner and OSV-Scanner{% if stack == 'go' %}, and the Go checks{% endif %}. |
-| `make audit` | Gitleaks over the whole Git history. |
-| commit hook | `make project-precommit`: the checks in `scripts/project-precommit`, one per line, the skill scanner among them. |
+| Command | Coverage |
+| --- | --- |
+| `make setup` | Install tools and a Git hook. Back up any existing custom hook and integrate its checks before retrying. |
+| Commit hook | Policy, dependencies, shell scripts, workflows, staged secrets and staged skills |
+| `make check` | Policy, dependencies, shell scripts, workflows and skills in the working tree{% if stack == 'go' %}, plus Go checks{% endif %} |
+| `make audit` | Gitleaks history scan |
+| CI | Setup, check, audit and a separate zizmor workflow audit |
 
-The hook is a plain Git hook. It warns the agent early; it is not enforcement,
-because the agent can skip it. Your review and CI, required on `main`, are.
-
-The skill scanner blocks a commit when any skill in the repository rates HIGH
-or CRITICAL
-{%- if workflow_kit %}, the workflow kit's skills under `kits/workflow/skills`
-included{% endif %}.
+The hook is bypassable. Review before publishing and verify required checks
+before merging. OSV runs when a supported lockfile is present.
 
 ## Pins bumped by hand
 
 Dependabot updates the GitHub Actions{% if stack == 'go' %} and the Go modules{% endif %}.
-Every other pin has one place and is bumped by hand:
+Update these pins by hand:
 
 | Pin | Where |
 |---|---|
 | Tools (aqua registry, Node, uv, actionlint, ShellCheck, Gitleaks, OSV-Scanner{% if stack == 'go' %}, Go, golangci-lint{% endif %}) | `kits/project/aqua.yaml`, then `make update-checksums` |
 | aqua itself, with its two checksums | `kits/project/install-aqua` |
-| Skill scanner | `kits/project/install-tools` |
+| Skill scanner | `kits/project/install-python.sh` |
 | Base image of the tool image, by digest | `kits/project/project.dockerfile` |
 | Agent kit, by digest | `AGENT_KIT` in the `Makefile` |
 | zizmor | `version:` in `.github/workflows/ci.yml` |
@@ -182,4 +223,7 @@ answers. To take a newer template version:
 
 ```sh
 copier update
+git diff
+make setup
+make check
 ```

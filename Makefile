@@ -6,7 +6,7 @@ export AQUA_ENFORCE_CHECKSUM := true
 export AQUA_ENFORCE_REQUIRE_CHECKSUM := true
 export PATH := $(AQUA_ROOT_DIR)/bin:$(PATH)
 
-.PHONY: help setup require-bats project-precommit quality skill-check check test test-docker-integration test-sandbox-simulation changelog release-check
+.PHONY: help setup require-bats project-precommit quality skill-check skill-check-llm check test test-docker-integration test-sandbox-simulation changelog release-check
 
 BATS := $(AQUA_ROOT_DIR)/bin/bats
 
@@ -30,6 +30,9 @@ quality: require-bats ## Run ShellCheck and actionlint over this repository and 
 
 skill-check: ## Scan all repository skills for high-severity security findings.
 	@scripts/skill-check
+
+skill-check-llm: ## Scan repository skills with a configured LLM on demand.
+	@scripts/skill-check --use-llm
 
 check: quality test skill-check ## Run every check: quality, tests and the skill scanner.
 
