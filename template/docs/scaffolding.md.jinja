@@ -1,0 +1,84 @@
+# Tool and sandbox reference
+
+Follow the [README](../README.md) for setup and the [security policy](../SECURITY.md)
+for the risks to check before letting the agent work.
+
+## Sandbox setup
+
+Docker builds the local kit images on your computer. The project kit sets up
+Git signing, links the tools from the image into the sandbox clone and runs
+`make setup`, which installs the pre-commit hook. It adds `api.osv.dev` to
+Docker's default network policy so dependency scans can reach OSV.
+
+The Makefile pins the agent kit by image digest. Claude is the tested setup.
+To try Codex or Pi, set `AGENT_KIT` to that kit's digest in the Makefile.
+
+## Signing agent troubleshooting
+
+The README's `SSH_AUTH_SOCK=...` commands select the dedicated SSH agent for
+those commands. The existing SSH agent selection in your shell stays as it is.
+Docker Sandboxes uses its own [machine-wide socket setting](https://docs.docker.com/ai/sandboxes/configuration/settings/)
+when starting or entering a sandbox.
+
+If the socket already exists, use the README's `ssh-add -l` command to check
+it first. If the socket is unreachable, confirm the old SSH agent has stopped
+before moving the stale socket aside and restarting it. If the sandbox shows a
+missing or different key, recheck the fixed socket setting, the daemon and the
+loaded key. The project kit relies on you to verify the forwarded fingerprint
+and keep GitHub credentials out of the sandbox.
+
+## Existing Git hooks
+
+If `make setup` reports an existing hook, back it up and integrate its checks
+into `scripts/project-precommit` before retrying. The installer refuses to
+replace a custom hook or install into a shared hooks directory.
+
+## What the checks cover
+
+- `make check` runs OSV-Scanner when it finds a supported dependency lockfile.
+  See the [dependency policy](../SECURITY.md#dependency-policy) for OSV coverage
+  and exceptions.
+- `make sandbox-review` scans the complete outgoing commit range with Gitleaks,
+  including commits whose changes were later reverted. It displays each patch
+  and the combined diff. The branch prompt reads pasted text as data. A valid
+  signature identifies the signing key. You still decide what to publish.
+- GitHub Actions runs `make setup`, `make check` and `make audit`. A separate
+  job audits GitHub workflows with zizmor.
+{%- if stack == 'go' %}
+
+The Go tools are on Make's path. When running Go directly in the sandbox shell,
+set the tool environment as shown in [Initialize a Go module](../README.md#initialize-a-go-module).
+{%- endif %}
+{%- if workflow_kit %}
+
+## Planning commands
+
+Run these from the repository root in the sandbox. The files in `docs/prds/`
+are product requirements documents (PRDs). Review and approve them before
+starting implementation and use final review before archiving.
+
+| Command | Purpose |
+| --- | --- |
+| `prd-new` | Create a plan and its implementation stages. |
+| `prd-index` | Refresh the plan index. |
+| `prd-check` | Validate plans and their review status. |
+| `prd-archive` | Archive a completed plan. |
+{%- endif %}
+
+## Updating pinned tools
+
+Dependabot proposes updates to GitHub Actions{% if stack == 'go' %} and Go modules{% endif %}.
+Other versions are updated by hand.
+
+| Pin | Where to update it |
+| --- | --- |
+| aqua registry, Node.js, uv, actionlint, ShellCheck, Gitleaks and OSV-Scanner{% if stack == 'go' %}, plus Go and golangci-lint{% endif %} | `kits/project/aqua.yaml`. Run `make update-checksums` after changing a pin. |
+| aqua itself and its two checksums | `kits/project/install-aqua` |
+| Skill scanner | `kits/project/install-python.sh` |
+| Base image digest for the tool image | `kits/project/project.dockerfile` |
+| Agent kit image digest | `AGENT_KIT` in `Makefile` |
+| zizmor | `version:` in `.github/workflows/ci.yml` |
+
+Copier records its template version and project answers in
+`.copier-answers.yml`. See [template updates](../README.md#template-updates)
+for the update commands.

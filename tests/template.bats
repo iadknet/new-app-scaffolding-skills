@@ -22,7 +22,7 @@ setup() {
   assert_success
   [ -z "$output" ]
   # Workflow and PRD files live only in the workflow kit.
-  run git ls-files -- ':(glob)template/**/prd-*' ':(glob)template/**/prd-*/**' ':(glob)template/**/project-workflow/**' ':(glob)template/docs/**'
+  run git ls-files -- ':(glob)template/**/prd-*' ':(glob)template/**/prd-*/**' ':(glob)template/**/project-workflow/**' template/docs/prds
   assert_success
   [ -n "$output" ]
   while IFS= read -r file; do
@@ -59,8 +59,9 @@ assert_baseline() {
   assert_file SECURITY.md
   assert_file AGENTS.md
   assert_file .copier-answers.yml
+  assert_file docs/scaffolding.md
   [ "$(cat CLAUDE.md)" = "@AGENTS.md" ]
-  [ ! -e docs ]
+  [ ! -e docs/prds ]
 
   # The ruleset requires exactly the jobs CI defines.
   for job in check actions-security; do
@@ -68,14 +69,15 @@ assert_baseline() {
     grep -Fq "\"context\": \"$job\"" .github/rulesets/main.json
   done
 
-  for topic in '## Host setup' '### Signing key' 'ssh.agentSocketPath' '### Ruleset for `main`' \
-    '## Fetch and review' 'make sandbox-fetch' 'make sandbox-review' '## Pins bumped by hand'; do
+  for topic in '### Install tools on your computer' '### Signing key' 'ssh.agentSocketPath' '### Ruleset for `main`' \
+    '## Fetch and review' 'make sandbox-fetch' 'make sandbox-review' 'docs/scaffolding.md#updating-pinned-tools'; do
     grep -Fq "$topic" README.md
   done
 
   grep -Fq '/run/sandbox/source' README.md
-  grep -Fq 'sbx exec "$SANDBOX" ssh-add -l' README.md
+  grep -Fq 'sbx exec my-project ssh-add -l' README.md
   grep -Fq 'make sandbox-review BASE=origin/main' README.md
+  grep -Fq 'make update-checksums' docs/scaffolding.md
 
   # No Jinja left behind in any rendered file.
   run grep -rnE '\{%|\{\{ ' --exclude-dir=.git --exclude=ci.yml .
@@ -202,6 +204,36 @@ assert_baseline() {
   run make check
   assert_failure
   [[ "$output" = *"missing; run make setup"* ]]
+}
+
+@test "generated checks catch the checkout path in staged and untracked files" {
+  render_project "$PROJECT" none false
+  cd "$PROJECT"
+  git init -q -b main
+  git config user.name 'Template Test'
+  git config user.email 'template-test@example.invalid'
+  git config commit.gpgsign false
+  ln -s "$ROOT/.tools" .tools
+  scripts/install-hook
+
+  checkout_path=$(git rev-parse --show-toplevel)
+  printf 'Project directory: %s\n' "$checkout_path" >notes.md
+  git add -A
+  printf 'Project directory: .\n' >notes.md
+
+  run git commit -m 'chore: scaffold project'
+  assert_failure
+  [[ "$output" = *'notes.md'*'absolute checkout path found in project files (--cached)'* ]]
+  [[ "$output" != *"$checkout_path"* ]]
+
+  git add notes.md
+  run git commit -m 'chore: scaffold project'
+  assert_success
+
+  printf 'Project directory: %s\n' "$checkout_path" >local-notes.md
+  run make check
+  assert_failure
+  [[ "$output" = *'local-notes.md'*'absolute checkout path found in project files (--untracked)'* ]]
 }
 
 @test "Copier update preserves local rules and documentation across tagged releases" {

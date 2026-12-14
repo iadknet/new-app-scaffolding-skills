@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+checkout_path=$(git rev-parse --show-toplevel)
+for scope in --cached --untracked; do
+  if git grep "$scope" --name-only --full-name --fixed-strings -e "$checkout_path" -- :/; then
+    printf 'local-path-check: absolute checkout path found in project files (%s)\n' "$scope" >&2
+    exit 1
+  elif [ "$?" -ne 1 ]; then
+    exit 1
+  fi
+done
