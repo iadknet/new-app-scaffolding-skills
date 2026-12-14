@@ -14,7 +14,7 @@ an already-established private channel.
   access and the host builds kit images outside the sandbox proxy.
 - **Credentials.** Owner-only publication depends on withholding GitHub
   credentials and forwarding only a dedicated signing key. Follow the
-  [host setup](README.md#host-setup) and verify the actual forwarded key.
+  [signing key setup](README.md#signing-key) and verify the actual forwarded key.
 - **Review.** Verify signatures, scan outgoing history and review each patch
   before publishing the exact reviewed commit. CI runs after publication.
 - **CI.** Import `.github/rulesets/main.json` to require the CI jobs on the
@@ -23,17 +23,17 @@ an already-established private channel.
   committed checksum for each download and verifies release attestations where
   the registry defines them. GitHub Actions are pinned to full commit SHAs and
   workflows get read-only permissions; `scripts/policy-check` enforces both.
-- **Commit hook.** `make project-precommit` checks policy, dependencies,
-  shell scripts and workflows, staged secrets, and staged skills in
-  `skills/`, `.agents/skills/`, `.claude/skills/` and `kits/workflow/skills/`. The skill scanner uses deterministic analysis only and blocks
-  HIGH and CRITICAL findings. The hook is an early warning; review and CI are
-  the enforcement.
+- **Commit hook.** See [Checks](README.md#checks) for hook coverage. The skill
+  scanner uses deterministic analysis and blocks HIGH and CRITICAL findings in
+  staged skills under `skills/`, `.agents/skills/`, `.claude/skills/` and
+  `kits/workflow/skills/`. The sandbox can bypass the hook. Review outgoing
+  commits on the host and check CI before merging.
 
 ## Dependency policy
 
-Once a Node or Python manifest is added, `make check` requires a committed
-lockfile, an exact package-manager version, a seven-day minimum package age,
-and a matching seven-day Dependabot cooldown, for each dependency root.
+For each Node or Python dependency root, `make check` requires a lockfile, a
+seven-day minimum package age, and a matching seven-day Dependabot cooldown.
+Node projects must also use an exact package-manager version.
 
 - Use HTTPS registries and one authoritative source for each package namespace.
 - Pin direct Git or URL dependencies to immutable commits.

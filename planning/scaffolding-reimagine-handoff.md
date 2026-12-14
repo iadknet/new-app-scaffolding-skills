@@ -1,6 +1,6 @@
 # Handoff: rebuilding new_app_scaffolding_skills on Copier
 
-Written 8 Dec 2026, last amended 12 Dec 2026 after thirteen answers from the owner: generated projects are `sbx` only, the optional workflow lives in the sandbox only, the skill scanner stays, the owner keeps pushing, a dedicated signing-only key signs the sandbox's commits, that key's agent reaches sandboxes through the machine-wide `sbx` setting, the agent works in clone mode, the commit hook and tools reach the clone through a setup step that the kit runs at creation, `make setup` itself installs every tool, push is to be designed as an optional kit on the GitHub App route and proven on a throwaway repository first, the sandbox's tools are built into the project kit's image, and the sandbox is not blocked from the hosts those tools came from. On 12 Dec, after an independent review, the owner adopted seven of its eight findings, which make the design smaller (decided item 20). Read Current design first: much of what follows describes the earlier, larger design. It also records the owner's two purposes for the project, their decision that both kits live in each scaffolded project, their requirements for agents, tooling, commits and signing, an earlier five-kit proposal, since replaced by two kits, and the results of five proofs and one smaller test: a kit proof run on 10 Dec, a signing proof run on 10 and 11 Dec, and, all on 11 Dec, a mount test, a clone-mode proof, a setup proof and an image-build proof. On 11 Dec the owner first said they lean toward letting the agent push, on the condition that its token is held to least privilege. After the research recorded under Push research they chose the route (decided item 17); the design so far and the owner's setup steps for the proof are under Push design. The same day they asked whether setup could be built into an image instead of run at creation. That was a question at first. The answer from the docs is under Image or creation-time setup. They then asked for a proof, which worked (Image-build proof), and after it they chose the image (decided item 18). Nothing has been built. On 12 Dec, at the owner's request, this file and the boundary map were placed under `planning/` on the project's `major-refactor` branch; no other file in the project has been changed. One draft file was written outside the project, a token helper for the push proof (see Push design). This records the decisions, the proposed design, what the proofs showed, and what is still unverified.
+Written 8 Dec 2026 and last amended 12 Dec 2026. Start with [Current design](#current-design-12-dec-2026) and [Decided by the owner](#decided-by-the-owner). The remaining sections record experiments, earlier proposals, and open questions from the handoff. See [Architecture](../docs/architecture.md) for the implemented template.
 
 ## Goal
 
@@ -966,7 +966,7 @@ Afterwards the owner deletes the app, its key and the repository, and the agent 
 - After removal: the sandbox's secret is gone. The `sbx rm` help says it removes them.
 - Not in this proof: `codex` and `pi`, the kit itself, and a private repository.
 
-## Current project
+## Project before the Copier refactor
 
 Path: `~/projects/new_app_scaffolding_skills` (GitHub `iadknet/new-app-scaffolding-skills`), `main` at `0d069ea`, 127 tracked files. Local `main` is 3 commits behind `origin/main`.
 

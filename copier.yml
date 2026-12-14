@@ -7,18 +7,21 @@ _skip_if_exists:
 
 project_name:
   type: str
-  help: Project name, for the README title and the project kit's display name
+  help: What name should appear in the README title and the Docker setup label?
   default: "{{ _folder_name }}"
 
 stack:
   type: str
-  help: Language stack ("go" adds Go and golangci-lint to the pinned tools)
+  help: Which language tools should the project include?
   choices:
-    - none
-    - go
+    "none (choose your own language tools, keep the common checks)": none
+    "go (add Go, check formatting and code, and run tests)": go
   default: none
 
 workflow_kit:
   type: bool
-  help: Add the optional workflow kit (PRD skills and scripts for the sandbox)?
+  help: |-
+    Do you want the agent to write a plan for you to review before coding?
+    Yes adds tools to write and review plans and review the finished work.
+    No lets you give the agent tasks directly.
   default: false

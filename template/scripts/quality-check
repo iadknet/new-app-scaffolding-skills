@@ -4,6 +4,7 @@ set -eu
 if git rev-parse --git-dir >/dev/null 2>&1; then
   git diff --check
   git diff --cached --check
+  scripts/local-path-check
 fi
 
 actionlint=${AQUA_ROOT_DIR:-.tools/aqua}/bin/actionlint
