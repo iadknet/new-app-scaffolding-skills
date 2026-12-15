@@ -6,7 +6,7 @@ export AQUA_ENFORCE_CHECKSUM := true
 export AQUA_ENFORCE_REQUIRE_CHECKSUM := true
 export PATH := $(AQUA_ROOT_DIR)/bin:$(PATH)
 
-.PHONY: help setup require-bats project-precommit quality skill-check skill-check-llm check test test-docker-integration test-sandbox-simulation changelog release-check
+.PHONY: help setup require-bats project-precommit quality skill-check skill-check-llm check test test-docker-integration test-sandbox-simulation
 
 BATS := $(AQUA_ROOT_DIR)/bin/bats
 
@@ -37,16 +37,10 @@ skill-check-llm: ## Scan repository skills with a configured LLM on demand.
 check: quality test skill-check ## Run every check: quality, tests and the skill scanner.
 
 test: require-bats ## Render both stacks, run each one's make check, and run the unit tests.
-	@$(BATS) tests/rendered-projects.bats tests/template.bats tests/dependency-audit.bats tests/changelog.bats tests/skill-check.bats tests/skill-contracts.bats tests/docker-bootstrap.bats
+	@$(BATS) tests/rendered-projects.bats tests/template.bats tests/dependency-audit.bats tests/skill-check.bats tests/skill-contracts.bats tests/docker-bootstrap.bats
 
 test-docker-integration: require-bats ## Opt in with RUN_DOCKER_BOOTSTRAP_INTEGRATION=1 to exercise Docker and Trivy.
 	@$(BATS) tests/docker-bootstrap-integration.bats
 
 test-sandbox-simulation: require-bats ## Opt in with RUN_SANDBOX_SIMULATION=1 to build the kit images and replay the sandbox flow in Docker.
 	@$(BATS) tests/sandbox-simulation.bats
-
-changelog: ## Generate a release section. Set VERSION=v<major>.<minor>.<patch>.
-	@scripts/changelog "$(VERSION)"
-
-release-check: ## Run all release checks. Set VERSION=v<major>.<minor>.<patch>.
-	@scripts/release-check "$(VERSION)"

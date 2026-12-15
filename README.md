@@ -237,8 +237,6 @@ owner setup, and [Verification](docs/verification.md) for test coverage.
 | `make test` | Tests the template, including rendering and checking both stacks and both agent choices. |
 | `RUN_DOCKER_BOOTSTRAP_INTEGRATION=1 make test-docker-integration` | Runs the standalone Docker skill integration tests. |
 | `RUN_SANDBOX_SIMULATION=1 make test-sandbox-simulation` | Builds the kits and tests signing, the hook, fetch and review in a disposable Docker container. |
-| `make changelog VERSION=vX.Y.Z` | Generates a changelog section for the given version. |
-| `make release-check VERSION=vX.Y.Z` | Validates a prepared release and runs the release checks. |
 
 ## Repository layout
 

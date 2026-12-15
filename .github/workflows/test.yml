@@ -4,7 +4,6 @@ on:
   pull_request:
   push:
     branches: [main]
-    tags: ['v*']
 
 permissions:
   contents: read
@@ -82,15 +81,9 @@ jobs:
       - actions-security
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - name: Verify required jobs
         run: |
           test "${{ needs.test.result }}" = success
           test "${{ needs.docker-integration.result }}" = success
           test "${{ needs.sandbox-simulation.result }}" = success
           test "${{ needs.actions-security.result }}" = success
-      - name: Validate release tag
-        if: startsWith(github.ref, 'refs/tags/')
-        run: scripts/release-tag-check "${GITHUB_REF_NAME}"
