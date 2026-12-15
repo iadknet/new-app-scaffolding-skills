@@ -35,9 +35,9 @@ hook_command() {
     "$PROJECT/kits/project/project.yaml" "$1"
 }
 
-# simulate STACK WORKFLOW_KIT
+# simulate STACK
 simulate() {
-  render_project "$PROJECT" "$1" "$2"
+  render_project "$PROJECT" "$1"
   cd "$PROJECT"
   git init -q -b main
   git config user.name 'Template Test'
@@ -51,13 +51,8 @@ simulate() {
   IMAGES+=("$NAME-project")
   base=$(awk '/^FROM / {print $2; exit}' kits/project/project.dockerfile)
   set -- "$@" --build-arg "PROJECT_KIT=$NAME-project" --build-arg "BASE_IMAGE=$base"
-  if [ "$2" = true ]; then
-    docker build --quiet -t "$NAME-workflow" -f kits/workflow/workflow.dockerfile kits/workflow
-    IMAGES+=("$NAME-workflow")
-    set -- "$@" --build-arg "WORKFLOW_KIT=$NAME-workflow"
-  fi
-  stack=$1 workflow_kit=$2
-  shift 2
+  stack=$1
+  shift
   docker build --quiet -t "$NAME" "$@" "$FIXTURES/sandbox-simulation"
 
   # The stand-in sandbox, with the agent's own clone as sbx --clone makes it.
@@ -78,7 +73,7 @@ simulate() {
   assert_success
 
   run docker exec --user 1000 --env WORKSPACE_DIR=/home/agent/workspace "$NAME" \
-    /fixtures/sandbox-simulation/in-sandbox "$stack" "$workflow_kit"
+    /fixtures/sandbox-simulation/in-sandbox "$stack"
   assert_success
 
   # Fetch and review on the host. sbx is a stub; the remote and its refspec
@@ -111,10 +106,10 @@ simulate() {
   [ -z "$(git status --porcelain)" ]
 }
 
-@test "stack none, no workflow kit: the kit image, install hook, signing and review work" {
-  simulate none false
+@test "stack none: the kit image, install hook, signing and review work" {
+  simulate none
 }
 
-@test "stack go, workflow kit: the kit images, install hook, signing and review work" {
-  simulate go true
+@test "stack go: the kit image, install hook, signing and review work" {
+  simulate go
 }

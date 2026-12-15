@@ -14,14 +14,13 @@ Copier template
   +-- renders --> Host checkout
                     |-- Makefile and scripts/
                     |-- kits/project/ (tool pins, image, setup)
-                    |-- kits/workflow/ (optional skills and PRD commands)
                     +-- .github/ (CI, Dependabot, ruleset)
                     |
                     | make sandbox (builds kit images on the host)
                     v
                   Docker sandbox
                     |-- pinned shell kit with two agent kits and a signing kit
-                    |-- project kit tools and optional workflow kit
+                    |-- project kit tools
                     |-- host checkout mounted read-only at /run/sandbox/source
                     +-- writable Git clone with a pre-commit hook
                           |
@@ -36,7 +35,7 @@ Copier template
 
 1. **Render.** [copier.yml](../copier.yml) selects files in
    [template/](../template/). Go adds tools, checks and Dependabot configuration.
-   The workflow option adds `kits/workflow/`. The agents answer selects the
+   The agents answer selects the
    agent kits in the Makefile. Copier runs no post-copy commands.
 2. **Create.** On the host, [make sandbox](../template/Makefile.jinja) passes
    Docker's pinned shell kit, two agent kits, its signing kit and the local
@@ -64,15 +63,10 @@ Copier template
 | `kits/project/project.yaml` | Network addition and install command |
 | `kits/project/project.dockerfile` | Tool image built on the host from the kit directory |
 | `kits/project/aqua.yaml` and checksums | Tool versions shared by host, CI and sandbox image |
-| `kits/workflow/` | Optional agent instructions, five skills and four PRD commands |
 | `scripts/` | Installation, checks and host review. |
 | `.github/` | CI, dependency updates and ruleset to import |
 | `AGENTS.md`, `CLAUDE.md` | Project-specific instructions and the Claude import |
 | `.copier-answers.yml` | Template source, revision and answers for updates |
-
-The workflow kit supplies commands inside the sandbox. PRDs created with
-those commands live in the application's Git history. The baseline does not
-require a PRD to commit or merge.
 
 The project kit uses uv to install the Python-based skill scanner. [Aqua tool pins](../template/kits/project/aqua.yaml.jinja) · [Skill scanner installer](../template/kits/project/install-python.sh)
 
@@ -81,7 +75,7 @@ The project kit uses uv to install the Python-based skill scanner. [Aqua tool pi
 The root Makefile tests the template. The rendered Makefile checks an
 application. The root reuses the template's hook installer, Python tool
 installer and scanners. Repository-specific tools include Copier and Bats.
-Tests render all four stack and workflow combinations and both agent
+Tests render both stacks and both agent
 choices, and exercise updates between local tags.
 
 The [interactive diagram](../planning/scaffolding-boundaries.html) can be

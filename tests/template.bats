@@ -21,15 +21,8 @@ setup() {
   run git ls-files -- bin .pre-commit-config.yaml skills/agent-project-scaffold skills/go-project-scaffold/scripts
   assert_success
   [ -z "$output" ]
-  # Workflow and PRD files live only in the workflow kit.
-  run git ls-files -- ':(glob)template/**/prd-*' ':(glob)template/**/prd-*/**' ':(glob)template/**/project-workflow/**' template/docs/prds
-  assert_success
-  [ -n "$output" ]
-  while IFS= read -r file; do
-    [[ "$file" = template/kits/*workflow*/* ]]
-  done <<<"$output"
-  # One project kit and one workflow kit; no push kit, no stack kit, no network deny.
-  [ "$(find template/kits -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')" -eq 2 ]
+  # One project kit; no workflow kit, no push kit, no stack kit, no network deny.
+  [ "$(find template/kits -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')" -eq 1 ]
   run grep -rn 'deny' template/kits template/Makefile.jinja
   assert_failure
 }
@@ -64,7 +57,6 @@ assert_baseline() {
   assert_file .copier-answers.yml
   assert_file docs/scaffolding.md
   [ "$(cat CLAUDE.md)" = "@AGENTS.md" ]
-  [ ! -e docs/prds ]
 
   # The ruleset requires exactly the jobs CI defines.
   for job in check actions-security; do
@@ -87,11 +79,12 @@ assert_baseline() {
   assert_failure
 }
 
-@test "stack none without the workflow kit renders the baseline only" {
-  render_project "$PROJECT" none false
+@test "stack none renders the baseline only" {
+  render_project "$PROJECT" none
   cd "$PROJECT"
   assert_baseline
   [ ! -e kits/workflow ]
+  [ ! -e docs/prds ]
   [ ! -e scripts/go-check ]
   [ ! -e .golangci.yml ]
   run grep -F 'go-check' Makefile
@@ -100,31 +93,13 @@ assert_baseline() {
   assert_failure
 }
 
-@test "the workflow kit holds the five skills and the PRD commands" {
-  render_project "$PROJECT" none true
-  cd "$PROJECT"
-  assert_baseline
-  assert_file kits/workflow/workflow.yaml
-  assert_file kits/workflow/workflow.dockerfile
-  for skill in project-workflow prd-create prd-review prd-implement public-repo-readiness; do
-    assert_file "kits/workflow/skills/$skill/SKILL.md"
-    grep -Fq "/usr/share/workflow-skills/$skill" kits/workflow/workflow.yaml
-  done
-  for command in prd-new prd-check prd-index prd-archive; do
-    [ -x "kits/workflow/scripts/$command" ]
-  done
-  run make --no-print-directory --dry-run sandbox
-  assert_success
-  [[ "$output" = *"-mixin@sha256:"*" --kit ./kits/project --kit ./kits/workflow \"\$AGENT_KIT\""* ]]
-}
-
 # sandbox_command: the sbx command `make sandbox` would run, on one line.
 sandbox_command() {
   make --no-print-directory --dry-run sandbox | grep -F 'sbx create'
 }
 
 @test "the default agents are Claude Code and Codex over the shell kit" {
-  render_project "$PROJECT" none false
+  render_project "$PROJECT" none
   cd "$PROJECT"
   run sandbox_command
   assert_success
@@ -135,7 +110,7 @@ sandbox_command() {
 }
 
 @test "agents pi-codex swaps Claude Code for Pi" {
-  render_project "$PROJECT" none false pi-codex
+  render_project "$PROJECT" none pi-codex
   cd "$PROJECT"
   assert_baseline
   run sandbox_command
@@ -149,7 +124,7 @@ sandbox_command() {
 }
 
 @test "stack go adds Go and golangci-lint to the one pin list" {
-  render_project "$PROJECT" go false
+  render_project "$PROJECT" go
   cd "$PROJECT"
   assert_baseline
   grep -Fq 'name: golang/go@go' kits/project/aqua.yaml
@@ -159,13 +134,10 @@ sandbox_command() {
   # Unconditional: a missing or non-executable script fails make check.
   grep -Fxq "$(printf '\t@scripts/go-check')" Makefile
   assert_file .golangci.yml
-  run make --no-print-directory --dry-run sandbox
-  assert_success
-  [[ "$output" != *"kits/workflow"* ]]
 }
 
 @test "the fetch and review targets use the refs sbx keeps after a stop" {
-  render_project "$PROJECT" none false
+  render_project "$PROJECT" none
   cd "$PROJECT"
   run make --no-print-directory --dry-run SANDBOX=demo sandbox-fetch
   assert_success
@@ -178,7 +150,7 @@ sandbox_command() {
 }
 
 @test "sandbox-review never lets Make or the shell run a branch name" {
-  render_project "$PROJECT" none false
+  render_project "$PROJECT" none
   cd "$PROJECT"
   git init -q -b main
   run make --no-print-directory SANDBOX=demo 'BRANCH=$(shell touch pwned-make)`touch pwned-shell`;touch pwned-list' sandbox-review
@@ -192,7 +164,7 @@ sandbox_command() {
 }
 
 @test "make setup keeps a pre-commit hook it did not install" {
-  render_project "$PROJECT" none false
+  render_project "$PROJECT" none
   cd "$PROJECT"
   git init -q -b main
   printf '#!/bin/sh\necho mine\n' >.git/hooks/pre-commit
@@ -211,7 +183,7 @@ sandbox_command() {
 }
 
 @test "make setup never installs the hook into a shared hooks directory" {
-  render_project "$PROJECT" none false
+  render_project "$PROJECT" none
   cd "$PROJECT"
   git init -q -b main
   mkdir "$BATS_TEST_TMPDIR/shared-hooks"
@@ -231,7 +203,7 @@ sandbox_command() {
 }
 
 @test "make check fails when required tools are absent" {
-  render_project "$PROJECT" none false
+  render_project "$PROJECT" none
   cd "$PROJECT"
   git init -q -b main
   run make check
@@ -240,7 +212,7 @@ sandbox_command() {
 }
 
 @test "generated checks catch the checkout path in staged and untracked files" {
-  render_project "$PROJECT" none false
+  render_project "$PROJECT" none
   cd "$PROJECT"
   git init -q -b main
   git config user.name 'Template Test'
@@ -303,7 +275,7 @@ sandbox_command() {
 }
 
 @test "review rejects unsigned commits and secrets removed in a later signed commit" {
-  render_project "$PROJECT" none false
+  render_project "$PROJECT" none
   cd "$PROJECT"
   git init -q -b main
   git config user.name Test

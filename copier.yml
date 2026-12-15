@@ -18,14 +18,6 @@ stack:
     "go (add Go, check formatting and code, and run tests)": go
   default: none
 
-workflow_kit:
-  type: bool
-  help: |-
-    Do you want the agent to write a plan for you to review before coding?
-    Yes adds tools to write and review plans and review the finished work.
-    No lets you give the agent tasks directly.
-  default: false
-
 agents:
   type: str
   help: |-

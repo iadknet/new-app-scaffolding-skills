@@ -34,7 +34,7 @@ if [ "$staged" -eq 1 ]; then
 fi
 
 roots_found=0
-[ "$#" -gt 0 ] || set -- skills .agents/skills .claude/skills kits/workflow/skills
+[ "$#" -gt 0 ] || set -- skills .agents/skills .claude/skills
 for skill_root do
   [ -d "$skill_root" ] || continue
   roots_found=1

@@ -1,11 +1,10 @@
 #!/bin/sh
 # Runs in the stand-in sandbox as the agent user, after the kit's install hook:
-# in-sandbox STACK WORKFLOW_KIT. Leaves a signed commit on branch agent/work
+# in-sandbox STACK. Leaves a signed commit on branch agent/work
 # and the allowed-signers line for its throwaway key in ~/allowed-signers.
 set -eu
 
 stack=$1
-workflow_kit=$2
 fail() {
   printf 'in-sandbox: %s\n' "$*" >&2
   exit 1
@@ -57,10 +56,4 @@ if [ "$stack" = go ]; then
   esac
 fi
 
-if [ "$workflow_kit" = true ]; then
-  prd-check
-  for skill in prd-create prd-implement prd-review project-workflow public-repo-readiness; do
-    [ -f "/usr/share/workflow-skills/$skill/SKILL.md" ] || fail "skill $skill is not in the image"
-  done
-fi
 printf 'in-sandbox: all checks passed.\n'

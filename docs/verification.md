@@ -5,7 +5,7 @@
 | Command | Evidence |
 | --- | --- |
 | `make quality` | ShellCheck, actionlint, whitespace checks and a check for the current checkout's full path |
-| `make check` | ShellCheck, actionlint, skill scans, policy and PRD tests, four project variants, both agent choices, hook acceptance and rejection, a cold installation, signed history review and a tagged Copier update |
+| `make check` | ShellCheck, actionlint, skill scans, both stacks, both agent choices, hook acceptance and rejection, a cold installation, signed history review and a tagged Copier update |
 | `RUN_SANDBOX_SIMULATION=1 make test-sandbox-simulation` | Real kit image builds, install commands in a disposable Docker container, throwaway SSH signing, hook rejection, Git fetch and review |
 | `RUN_DOCKER_BOOTSTRAP_INTEGRATION=1 make test-docker-integration` | Standalone Docker skill smoke tests and vulnerability gate |
 

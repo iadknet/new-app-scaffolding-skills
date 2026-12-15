@@ -110,10 +110,9 @@ To use API keys instead, store them from your computer.
 sbx secret set anthropic
 sbx secret set openai
 ```
-{%- if stack == 'go' or workflow_kit %}
+{%- if stack == 'go' %}
 
 ## Work in the sandbox
-{%- if stack == 'go' %}
 
 ### Initialize a Go module
 
@@ -132,15 +131,6 @@ go mod init example.com/my-project && exit
 ```
 
 The Go checks run once the module contains a Go package.
-{%- endif %}
-{%- if workflow_kit %}
-
-### Planning workflow
-
-Ask the agent to draft a PRD in `docs/prds/`. Approve it before implementation,
-review the work, and have the agent archive the PRD with the change.
-[Planning commands](docs/scaffolding.md#planning-commands)
-{%- endif %}
 {%- endif %}
 
 ## Prepare your first pull request

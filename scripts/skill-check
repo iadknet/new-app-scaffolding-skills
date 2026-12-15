@@ -1,3 +1,2 @@
 #!/bin/sh
-# Include the optional kit's source directory (its name contains Copier syntax).
-exec template/scripts/skill-check "$@" skills .agents/skills .claude/skills template/kits/*/skills
+exec template/scripts/skill-check "$@" skills .agents/skills .claude/skills

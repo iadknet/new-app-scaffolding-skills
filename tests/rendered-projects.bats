@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 
-# Renders each of the four answer sets and runs the result's own commands:
+# Renders each stack and runs the result's own commands:
 # make setup, make check, a commit through the hook, and a refused commit.
 
 load test_helper.bash
@@ -13,17 +13,17 @@ setup() {
   unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
 }
 
-# check_answer_set STACK WORKFLOW_KIT
-check_answer_set() {
-  render_project "$PROJECT" "$1" "$2"
+# check_stack STACK
+check_stack() {
+  render_project "$PROJECT" "$1"
   cd "$PROJECT"
   git init -q -b main
   git config user.name 'Template Test'
   git config user.email 'template-test@example.invalid'
   git config commit.gpgsign false
 
-  # Exercise a cold host install once. Other renders reuse the tool cache.
-  if [ "$1/$2" != none/false ]; then ln -s "$ROOT/.tools" .tools; fi
+  # Exercise a cold host install once. The other render reuses the tool cache.
+  if [ "$1" != none ]; then ln -s "$ROOT/.tools" .tools; fi
 
   run make setup
   assert_success
@@ -46,34 +46,22 @@ check_answer_set() {
   [ "$(git rev-list --count HEAD)" -eq 1 ]
 }
 
-@test "stack none, no workflow kit: setup, check and the commit hook work" {
-  check_answer_set none false
-  [ ! -e kits/workflow ]
+@test "stack none: setup, check and the commit hook work" {
+  check_stack none
   [ ! -e scripts/go-check ]
 }
 
-@test "stack none, workflow kit: setup, check and the commit hook work" {
-  check_answer_set none true
-  [ -f kits/workflow/workflow.yaml ]
-}
-
-@test "stack go, no workflow kit: setup, check and the commit hook work" {
-  check_answer_set go false
-  [ ! -e kits/workflow ]
+@test "stack go: setup, check and the commit hook work" {
+  check_stack go
+  [ -x scripts/go-check ]
   run make --no-print-directory -f Makefile -f "$ROOT/tests/fixtures/go-version.mk" go-version
   assert_success
   pinned=$(sed -n 's|.*golang/go@\(go[0-9.]*\).*|\1|p' kits/project/aqua.yaml)
   [[ -n "$pinned" && "$output" = *" $pinned "* ]]
 }
 
-@test "stack go, workflow kit: setup, check and the commit hook work" {
-  check_answer_set go true
-  [ -f kits/workflow/workflow.yaml ]
-  [ -x scripts/go-check ]
-}
-
 @test "stack go: the Go checks run once a module exists" {
-  render_project "$PROJECT" go false
+  render_project "$PROJECT" go
   cd "$PROJECT"
   git init -q -b main
   ln -s "$ROOT/.tools" .tools

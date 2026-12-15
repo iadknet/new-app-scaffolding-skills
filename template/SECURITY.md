@@ -26,8 +26,8 @@ an already-established private channel.
   workflows get read-only permissions; the `actions-security` CI job checks both.
 - **Commit hook.** See [Checks](README.md#checks) for hook coverage. The skill
   scanner uses deterministic analysis and blocks HIGH and CRITICAL findings in
-  staged skills under `skills/`, `.agents/skills/`, `.claude/skills/` and
-  `kits/workflow/skills/`. The sandbox can bypass the hook. Review outgoing
+  staged skills under `skills/`, `.agents/skills/` and `.claude/skills/`. The
+  sandbox can bypass the hook. Review outgoing
   commits on the host and check CI before merging.
 
 ## Dependency policy

@@ -14,7 +14,7 @@ if [ ! -x "$actionlint" ] || [ ! -x "$shellcheck" ]; then
   exit 1
 fi
 
-for script in scripts/* kits/project/install-* kits/workflow/scripts/*; do
+for script in scripts/* kits/project/install-*; do
   [ -f "$script" ] || continue
   "$shellcheck" --shell=sh --external-sources "$script"
 done

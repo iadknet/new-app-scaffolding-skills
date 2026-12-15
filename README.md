@@ -10,7 +10,7 @@ pushing to GitHub.
 [Copier](https://copier.readthedocs.io/) generates the sandbox configuration,
 pinned tools, a pre-commit hook, commit review commands, and GitHub Actions checks
 with a ruleset you can import. Choose a language-neutral project or add Go
-support. Either choice can include an optional planning workflow. The sandbox
+support. The sandbox
 opens in a shell with Codex and either Claude Code or Pi installed.
 
 [Create a project](#create-a-project) · [Make commands](#make-commands) · [Architecture](#architecture) · [Security practices and tools](#security-practices-and-tools) · [Repository layout](#repository-layout)
@@ -43,8 +43,7 @@ copier copy --vcs-ref main gh:iadknet/new-app-scaffolding-skills my-project && c
 ```
 
 Accept the defaults for a language-neutral project with Claude Code and Codex,
-or select Go, the optional planning workflow, or Pi in place of Claude Code at
-the prompts.
+or select Go, or Pi in place of Claude Code, at the prompts.
 
 ### 3. Make the initial commit
 
@@ -78,8 +77,7 @@ sbx run --name my-project
 
 The generated project owns its tools, sandbox definitions and GitHub workflows.
 The project kit supplies the tools and sets up the pre-commit hook in the
-sandbox. Docker's signing kit sets up signed commits. The optional workflow kit adds skills and commands for
-planning, reviewing and archiving work.
+sandbox. Docker's signing kit sets up signed commits.
 
 ```text
 This repository (copier.yml + template/)
@@ -89,7 +87,6 @@ This repository (copier.yml + template/)
 Generated project on your computer
   |-- Makefile + scripts/   Setup, checks and commit review
   |-- kits/project/         Tool pins, Docker image and Git setup
-  |-- kits/workflow/        Optional PRD skills and commands
   |-- .github/              CI, Dependabot and a ruleset
   |
   | make sandbox (pinned shell and agent kits + local kits)
@@ -237,7 +234,7 @@ owner setup, and [Verification](docs/verification.md) for test coverage.
 | `make skill-check` | Scans the repository's agent skills. |
 | `make skill-check-llm` | Runs the local skill scan with a configured LLM. |
 | `make check` | Runs quality checks, the test suite and the skill scan. |
-| `make test` | Tests the template, including rendering and checking all four variants. |
+| `make test` | Tests the template, including rendering and checking both stacks and both agent choices. |
 | `RUN_DOCKER_BOOTSTRAP_INTEGRATION=1 make test-docker-integration` | Runs the standalone Docker skill integration tests. |
 | `RUN_SANDBOX_SIMULATION=1 make test-sandbox-simulation` | Builds the kits and tests signing, the hook, fetch and review in a disposable Docker container. |
 | `make changelog VERSION=vX.Y.Z` | Generates a changelog section for the given version. |
@@ -250,7 +247,6 @@ owner setup, and [Verification](docs/verification.md) for test coverage.
 | [`copier.yml`](copier.yml) and [`template/`](template/) | Copier prompts and the files it renders into a new project. |
 | [`template/Makefile.jinja`](template/Makefile.jinja) and [`template/scripts/`](template/scripts/) | Generated commands for setup, checks and reviewing sandbox branches. |
 | [`template/kits/project/`](template/kits/project/) | Tool pins and checksums, the Dockerfile, and the sandbox setup configuration. |
-| [Optional kit in `template/kits/`](template/kits/) | Planning and review skills plus PRD commands. Copier renders it as `kits/workflow/` when enabled. |
 | [`template/.github/`](template/.github/) | The generated CI workflow, Dependabot settings and the ruleset to import. |
 | [`skills/`](skills/) | Standalone Docker and Go skills for existing projects. |
 | [`docs/`](docs/) and [`tests/`](tests/) | Architecture and security guides, template tests and sandbox simulation. |

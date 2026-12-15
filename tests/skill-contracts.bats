@@ -5,7 +5,6 @@ load test_helper.bash
 setup() {
   bats_require_minimum_version 1.14.0
   root=$(repo_root)
-  workflow_kit=$(printf '%s\n' "$root"/template/kits/*workflow*)
 }
 
 frontmatter_value() {
@@ -23,8 +22,8 @@ frontmatter_value() {
   ' "$file"
 }
 
-@test "all skills in the repository and the workflow kit have valid identity and license metadata" {
-  find "$root/skills/go" "$root/skills/docker-bootstrap" "$root/template/kits" -name SKILL.md -type f | sort | while IFS= read -r skill; do
+@test "all skills in the repository have valid identity and license metadata" {
+  find "$root/skills/go" "$root/skills/docker-bootstrap" -name SKILL.md -type f | sort | while IFS= read -r skill; do
     name=$(frontmatter_value name "$skill")
     description=$(frontmatter_value description "$skill")
     license=$(frontmatter_value license "$skill")
@@ -33,14 +32,4 @@ frontmatter_value() {
     [ -n "$description" ]
     [ "$license" = MIT ]
   done
-}
-
-@test "public repository readiness skill has a direct documentation boundary" {
-  skill="$workflow_kit/skills/public-repo-readiness/SKILL.md"
-  reference="$workflow_kit/skills/public-repo-readiness/references/public-repository-checklist.md"
-
-  [ "$(frontmatter_value name "$skill")" = public-repo-readiness ]
-  [ -f "$reference" ]
-  grep -Fq 'does not replace the PRD workflow' "$skill"
-  grep -Fq 'Do not change repository visibility' "$skill"
 }

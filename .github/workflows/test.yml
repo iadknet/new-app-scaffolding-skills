@@ -15,7 +15,7 @@ env:
   AQUA_ENFORCE_REQUIRE_CHECKSUM: "true"
 
 jobs:
-  # Renders all four answer sets and runs each one's make check, with the
+  # Renders both stacks and runs each one's make check, with the
   # unit tests, ShellCheck, actionlint and the skill scanner.
   test:
     strategy:

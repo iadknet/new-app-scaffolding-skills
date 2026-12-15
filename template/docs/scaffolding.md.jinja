@@ -55,21 +55,6 @@ replace a custom hook or install into a shared hooks directory.
 The Go tools are on Make's path. When running Go directly in the sandbox shell,
 set the tool environment as shown in [Initialize a Go module](../README.md#initialize-a-go-module).
 {%- endif %}
-{%- if workflow_kit %}
-
-## Planning commands
-
-Run these from the repository root in the sandbox. The files in `docs/prds/`
-are product requirements documents (PRDs). Review and approve them before
-starting implementation and use final review before archiving.
-
-| Command | Purpose |
-| --- | --- |
-| `prd-new` | Create a plan and its implementation stages. |
-| `prd-index` | Refresh the plan index. |
-| `prd-check` | Validate plans and their review status. |
-| `prd-archive` | Archive a completed plan. |
-{%- endif %}
 
 ## Updating pinned tools
 

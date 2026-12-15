@@ -79,16 +79,16 @@ assert_success
 [ "$(cat skills/example/SKILL.md)" = MALICIOUS ]
 }
 
-@test "repository scanner covers hidden skill roots and the workflow kit" {
+@test "repository scanner covers hidden skill roots" {
   cd "$project"
-  mkdir -p .claude/skills template/scripts template/kits/workflow/skills
+  mkdir -p .claude/skills template/scripts
   cp scripts/skill-check template/scripts/
   cp "$root/scripts/skill-check" scripts/
   printf '#!/bin/sh\necho "$2"\n' > .tools/bin/skill-scanner
   chmod +x .tools/bin/skill-scanner
   run scripts/skill-check
   assert_success
-  [ "$output" = $'skills\n.agents/skills\n.claude/skills\ntemplate/kits/workflow/skills' ]
+  [ "$output" = $'skills\n.agents/skills\n.claude/skills' ]
 }
 
 @test "LLM scan is opt-in and unavailable in CI" {

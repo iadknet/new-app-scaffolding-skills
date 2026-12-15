@@ -4,7 +4,7 @@
 
 Use this repository's README and the rendered project's README first. For reproducible problems, use the GitHub **Bug report**
 form. For focused improvements, use the **Feature request** form. Include the
-answers you gave Copier (stack, workflow kit, agents), the command you ran, and the smallest safe reproduction.
+answers you gave Copier (stack, agents), the command you ran, and the smallest safe reproduction.
 
 ## What does not belong in support requests
 

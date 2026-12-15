@@ -23,7 +23,7 @@ AGENT_MIXINS := --kit docker.io/sbx/claude-mixin@sha256:576298802a54c09b9a83c1c5
 {%- endif %}
 	--kit docker.io/sbx/codex-mixin@sha256:c3391ffaa17b9d83c65fc050d751a16afa8da0565db7c4f332b5680d3ed4fcd1
 SIGNING_KIT := --kit docker.io/sbx/git-ssh-sign@sha256:4525b226a253a07a230823d6ae627488d0a2d1e9c6170f57821572bf788e701c
-KITS := $(AGENT_MIXINS) $(SIGNING_KIT) --kit ./kits/project $(if $(wildcard kits/workflow),--kit ./kits/workflow)
+KITS := $(AGENT_MIXINS) $(SIGNING_KIT) --kit ./kits/project
 # For sandbox-review: the agent's branch, and the branch it is compared with.
 BRANCH ?=
 BASE ?= main
