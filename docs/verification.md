@@ -88,3 +88,14 @@ kit needs to sign, and a commit there ran the pre-commit hook and was signed.
 On the host, `make sandbox-fetch` and `make sandbox-review` verified the
 commit against the key the checkout trusted. No run tested a key the checkout
 did not trust, an agent holding several keys or 1Password's agent.
+
+## Single kit test
+
+On December 15, 2026, with sbx v0.56.0 on macOS, a default project rendered
+from commit `70c33c5` passed `make setup` and `make check`, and `make sandbox`
+created its sandbox from the shell, agent and signing kits and the project
+kit alone. The sandbox listed the throwaway key, `claude` and `codex` were on
+the login shell's path, and `make check` passed in the clone without Node.js.
+A commit there was signed. On the host, `make sandbox-fetch` and
+`make sandbox-review` verified it and left the checkout on `main`. No agent
+session and no Pi or Go project was run.
