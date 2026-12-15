@@ -5,36 +5,7 @@
 Use a [Docker sandbox](https://docs.docker.com/ai/sandboxes/) for agent work.
 Review its signed commits on your computer before pushing to GitHub.
 
-[Start an agent](#start-an-agent) · [First-time setup](#first-time-setup) · [Fetch and review](#fetch-and-review) · [Open a pull request](#open-a-pull-request)
-
-## Start an agent
-
-Run these commands from this project directory on your computer. For a fresh
-checkout or a new computer, see [First-time setup](#first-time-setup).
-
-Create the sandbox once. Replace `my-project` with an unused sandbox name
-and use the same name throughout this guide. When Docker Sandboxes asks
-whether to approve the kit's credentials, choose **Approve all**. The default
-answer starts the sandbox with the agents signed out.
-
-```sh
-make sandbox SANDBOX=my-project
-```
-
-Open or reopen a shell in the sandbox's clone.
-
-```sh
-sbx run --name my-project
-```
-
-Start an agent from that shell with `{{ first_command }}` or `codex`.
-{%- if agents == 'pi-codex' %} Docker's kits
-set Pi to trust the project and Codex to run without permission prompts.
-{%- else %} Both run
-without permission prompts, as Docker's kits configure them.
-{%- endif %}
-Leave an agent to return to the shell, and `exit` the shell to return to your
-computer.
+[First-time setup](#first-time-setup) · [Start an agent](#start-an-agent) · [Fetch and review](#fetch-and-review) · [Open a pull request](#open-a-pull-request)
 
 ## First-time setup
 
@@ -75,13 +46,6 @@ The sandbox can request signatures from every key the agent holds, and signs
 with the first one listed. 1Password users can set `ssh.agentSocketPath` to
 1Password's agent socket instead of loading a key. [Docker Sandboxes settings](https://docs.docker.com/ai/sandboxes/configuration/settings/)
 
-After you [create the sandbox](#start-an-agent), confirm it lists your key
-before opening a session.
-
-```sh
-sbx exec my-project ssh-add -l
-```
-
 ### Agent sign-in
 
 Docker Sandboxes keeps its own Anthropic and OpenAI sign-ins on your computer
@@ -110,6 +74,41 @@ To use API keys instead, store them from your computer.
 sbx secret set anthropic
 sbx secret set openai
 ```
+
+## Start an agent
+
+Run these commands from this project directory on your computer. For a fresh
+checkout or a new computer, complete [First-time setup](#first-time-setup) first.
+
+Create the sandbox once. Replace `my-project` with an unused sandbox name
+and use the same name throughout this guide. When Docker Sandboxes asks
+whether to approve the kit's credentials, choose **Approve all**. The default
+answer starts the sandbox with the agents signed out.
+
+```sh
+make sandbox SANDBOX=my-project
+```
+
+Confirm the sandbox lists your signing key before opening a session.
+
+```sh
+sbx exec my-project ssh-add -l
+```
+
+Open or reopen a shell in the sandbox's clone.
+
+```sh
+sbx run --name my-project
+```
+
+Start an agent from that shell with `{{ first_command }}` or `codex`.
+{%- if agents == 'pi-codex' %} Docker's kits
+set Pi to trust the project and Codex to run without permission prompts.
+{%- else %} Both run
+without permission prompts, as Docker's kits configure them.
+{%- endif %}
+Leave an agent to return to the shell, and `exit` the shell to return to your
+computer.
 {%- if stack == 'go' %}
 
 ## Work in the sandbox

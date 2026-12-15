@@ -25,7 +25,7 @@ On an Apple silicon Mac with Homebrew, install the tools below. If `make` is
 missing, run `xcode-select --install`. [Homebrew](https://brew.sh/)
 
 ```sh
-brew install git copier
+brew install git copier aqua gh
 brew install --cask docker-desktop
 brew trust docker/tap
 brew install docker/tap/sbx
@@ -67,7 +67,7 @@ so the agents start signed in.
 make sandbox SANDBOX=my-project
 ```
 
-Open a shell in the sandbox with the same name, then start `claude` or `codex`.
+Open a shell in the sandbox with the same name, then start `claude` (or `pi`) or `codex`.
 
 ```sh
 sbx run --name my-project

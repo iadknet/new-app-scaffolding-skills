@@ -52,7 +52,9 @@ the patch.
 
 The kit requests no GitHub token. The owner keeps publication credentials on
 the host and checks sandbox secrets, credential helpers, remote URLs and SSH
-keys for usable credentials before starting work.
+keys for usable credentials before starting work: `sbx secret ls` on the host,
+then `ssh-add -l`, `git remote -v` and `git config --get-all credential.helper`
+through `sbx exec <name>`.
 
 Docker's agent kits request the Anthropic and OpenAI sign-ins stored on the
 host, and the owner approves them when creating the sandbox. Docker's proxy

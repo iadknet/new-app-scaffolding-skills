@@ -21,12 +21,14 @@ forwarding, network policy, the real clone remote or GitHub enforcement.
 
 ## Before a release
 
-Use a disposable project and follow its generated README. Record the OS, Git,
+Do this when a release changes the sandbox commands, the kit or the review
+script, which CI cannot exercise. Use a disposable project and follow its generated README. Record the OS, Git,
 Docker and sbx versions, template revision and results. Never include tokens,
 private keys or real secrets in the evidence.
 
 1. Verify the lack of GitHub credentials and that the sandbox lists the
-   signing key the checkout trusts. Stop if the key differs.
+   signing key the checkout trusts. Stop if the key differs. The
+   [security model](security-model.md#signing-and-credentials) lists the commands.
 2. Check the sandbox starts with the requested kits. Run `make check` in
    the clone. For Go, initialize a module and exercise an actual test.
 3. Commit on a branch, stop the sandbox and fetch. Confirm signature

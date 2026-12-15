@@ -1,15 +1,7 @@
-## Agent skills
+# Agent rules
 
-All paths below are relative to the repo root, even when working from a subdirectory such as `skills/agent-project-scaffold/`.
-
-### Issue tracker
-
-Issues and specs live as local markdown files under `.scratch/<feature-slug>/` at the repo root. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-The five canonical triage roles use their default names (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), recorded as a `Status:` line in each issue file. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+- This repository is a Copier template. `copier.yml` and `template/` render a
+  project, and `tests/` render it and run its checks.
+- Run `make setup` once. Run `make check` before you say the work is done.
+- When behavior changes, update the guides and the generated README with it.
+  See [CONTRIBUTING.md](CONTRIBUTING.md).

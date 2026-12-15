@@ -13,11 +13,9 @@ make setup
 make check
 ```
 
-Setup installs the hook, pinned tools, scanner and Copier. If you previously
-installed the old scaffold hook, inspect `git rev-parse --git-path hooks/pre-commit`
-and back up the file at that path outside the hooks directory. Move any
-custom checks into `scripts/project-precommit` before retrying setup with
-the old hook moved aside. Shared hooks directories are intentionally refused.
+Setup installs the hook, pinned tools, scanner and Copier. It refuses to
+replace an existing pre-commit hook or to use a shared hooks directory. Move
+your hook aside first, and put its checks in `scripts/project-precommit`.
 
 Checks need network access for the isolated tool installation. Run
 `make quality` for a quick lint pass. The [verification guide](docs/verification.md)
