@@ -32,14 +32,8 @@ an already-established private channel.
 
 ## Dependency policy
 
-For each Node or Python dependency root, `make check` requires a lockfile, a
-seven-day minimum package age, and a matching seven-day Dependabot cooldown.
-Node projects must also use an exact package-manager version.
-
 - Use HTTPS registries and one authoritative source for each package namespace.
 - Pin direct Git or URL dependencies to immutable commits.
-- An urgent security fix may bypass the age gate only for a specific reviewed
-  package and version. Record the reason in the pull request.
 
 `scripts/dependency-audit` uses OSV-Scanner to block known vulnerabilities in
 supported lockfiles. OSV's online service receives package metadata and file

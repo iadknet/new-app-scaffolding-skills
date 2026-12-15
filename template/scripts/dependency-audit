@@ -1,6 +1,27 @@
 #!/bin/sh
 set -eu
 
+fail() {
+  printf 'dependency-audit: %s\n' "$*" >&2
+  exit 1
+}
+
+# An exception to a known vulnerability must be narrow, explained and dated.
+find . -type d \( -name .git -o -name .tools \) -prune -o -type f -name osv-scanner.toml -print | while IFS= read -r config; do
+  if grep -Eq '^\[\[PackageOverrides\]\]' "$config"; then
+    fail "$config may not use PackageOverrides; use a narrow IgnoredVulns exception instead"
+  fi
+  awk '
+    function validate() { if (in_block && (!has_id || !has_reason || !has_expiry)) exit 1 }
+    /^\[\[IgnoredVulns\]\]/ { validate(); in_block = 1; has_id = has_reason = has_expiry = 0; next }
+    /^\[\[/ { validate(); in_block = 0 }
+    in_block && /^[[:space:]]*id[[:space:]]*=/ { has_id = 1 }
+    in_block && /^[[:space:]]*reason[[:space:]]*=/ { has_reason = 1 }
+    in_block && /^[[:space:]]*ignoreUntil[[:space:]]*=/ { has_expiry = 1 }
+    END { validate() }
+  ' "$config" || fail "$config exceptions require id, reason, and ignoreUntil"
+done
+
 has_lockfile() {
   find . \
     -type d \( -name .git -o -name .tools -o -name node_modules \) -prune -o \

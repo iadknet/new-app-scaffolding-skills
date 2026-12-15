@@ -78,7 +78,7 @@ Other versions are updated by hand.
 
 | Pin | Where to update it |
 | --- | --- |
-| aqua registry, Node.js, uv, actionlint, ShellCheck, Gitleaks and OSV-Scanner{% if stack == 'go' %}, plus Go and golangci-lint{% endif %} | `kits/project/aqua.yaml`. Run `make update-checksums` after changing a pin. |
+| aqua registry, uv, actionlint, ShellCheck, Gitleaks and OSV-Scanner{% if stack == 'go' %}, plus Go and golangci-lint{% endif %} | `kits/project/aqua.yaml`. Run `make update-checksums` after changing a pin. |
 | aqua itself and its two checksums | `kits/project/install-aqua` |
 | Skill scanner | `kits/project/install-python.sh` |
 | Base image digest for the tool image | `kits/project/project.dockerfile` |

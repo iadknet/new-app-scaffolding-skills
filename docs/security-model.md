@@ -24,15 +24,13 @@ on the host outside the sandbox proxy, so review kit changes before creation.
   tool image's base use image digests. Host setup, the sandbox build and CI share the aqua tool versions
   and committed checksums. aqua verifies release attestations where the registry
   defines them. The aqua installer also checks the downloaded archive's checksum.
-- **Review dependency updates.** For Node and Python dependency roots, the
-  policy requires a lockfile, a seven-day minimum package age and a matching
-  Dependabot cooldown. Node projects must also use an exact package-manager
-  version. OSV-Scanner checks supported dependency files for known
+- **Review dependency updates.** Dependabot proposes updates after a
+  seven-day cooldown. OSV-Scanner checks supported dependency files for known
   vulnerabilities. The Python skill scanner's own version is pinned. Its
   dependencies are resolved at install time with a seven-day cutoff.
-- **Limit vulnerability exceptions.** The dependency policy rejects broad
+- **Limit vulnerability exceptions.** The dependency audit rejects broad
   package overrides. Each OSV exception must include a vulnerability ID, a
-  reason and an expiration date. [Dependency policy check](../template/scripts/dependency-policy-check)
+  reason and an expiration date. [Dependency audit](../template/scripts/dependency-audit)
 - **Limit CI permissions.** GitHub Actions are pinned to full commit SHAs. The
   generated workflow uses read-only permissions and disables credential
   persistence at checkout. `scripts/policy-check` checks action pins and

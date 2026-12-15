@@ -65,7 +65,7 @@ Copier template
 | `kits/project/project.dockerfile` | Tool image built on the host from the kit directory |
 | `kits/project/aqua.yaml` and checksums | Tool versions shared by host, CI and sandbox image |
 | `kits/workflow/` | Optional agent instructions, five skills and four PRD commands |
-| `scripts/` | Installation, checks and host review. Node and Python policy files apply when their manifests appear. |
+| `scripts/` | Installation, checks and host review. |
 | `.github/` | CI, dependency updates and ruleset to import |
 | `AGENTS.md`, `CLAUDE.md` | Project-specific instructions and the Claude import |
 | `.copier-answers.yml` | Template source, revision and answers for updates |
@@ -74,8 +74,7 @@ The workflow kit supplies commands inside the sandbox. PRDs created with
 those commands live in the application's Git history. The baseline does not
 require a PRD to commit or merge.
 
-The project kit uses Node.js for dependency policy checks and uv to install the
-Python-based skill scanner. [Aqua tool pins](../template/kits/project/aqua.yaml.jinja) · [Skill scanner installer](../template/kits/project/install-python.sh)
+The project kit uses uv to install the Python-based skill scanner. [Aqua tool pins](../template/kits/project/aqua.yaml.jinja) · [Skill scanner installer](../template/kits/project/install-python.sh)
 
 ## Maintaining the template
 

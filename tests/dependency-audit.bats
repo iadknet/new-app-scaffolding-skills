@@ -40,3 +40,21 @@ grep -Fx 'scan source --recursive .' "$log" >/dev/null || {
   exit 1
 }
 }
+
+@test "OSV exceptions require an ID, a reason and an expiry date" {
+cat >"$project/osv-scanner.toml" <<'EOF'
+[[IgnoredVulns]]
+id = "CVE-2026-0001"
+reason = "Not reachable in this application"
+ignoreUntil = 2026-09-01
+EOF
+(cd "$project" && scripts/dependency-audit >/dev/null)
+sed -i.bak '/ignoreUntil/d' "$project/osv-scanner.toml"
+rm "$project/osv-scanner.toml.bak"
+run sh -c 'cd "$1" && scripts/dependency-audit' sh "$project"
+[ "$status" -ne 0 ]
+[[ "$output" = *"exceptions require id, reason, and ignoreUntil"* ]]
+printf '[[PackageOverrides]]\nname = "x"\n' >"$project/osv-scanner.toml"
+run sh -c 'cd "$1" && scripts/dependency-audit' sh "$project"
+[ "$status" -ne 0 ]
+}

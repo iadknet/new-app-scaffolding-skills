@@ -188,11 +188,6 @@ on the plan and repository visibility. [CI workflow](template/.github/workflows/
 
 #### Application dependencies
 
-- **Node.js.** The policy checks for a lockfile, an exact package-manager
-  version, a seven-day minimum package age, and a matching **Dependabot**
-  cooldown. It supports npm, pnpm and Yarn. [Node policy](template/scripts/policy-node.sh)
-- **Python.** The policy requires `uv.lock`, a seven-day cutoff in **uv**,
-  and a matching **Dependabot** cooldown. [Python policy](template/scripts/policy-python.sh)
 - **Go.** The Go option configures **Dependabot** to propose module updates
   with a seven-day cooldown.
 - **Known vulnerabilities.** **OSV-Scanner** checks supported dependency
