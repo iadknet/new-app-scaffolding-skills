@@ -13,14 +13,14 @@ Copier template
   |
   +-- renders --> Host checkout
                     |-- Makefile and scripts/
-                    |-- kits/project/ (tool pins, image, setup, signing)
+                    |-- kits/project/ (tool pins, image, setup)
                     |-- kits/workflow/ (optional skills and PRD commands)
                     +-- .github/ (CI, Dependabot, ruleset)
                     |
                     | make sandbox (builds kit images on the host)
                     v
                   Docker sandbox
-                    |-- pinned agent kit
+                    |-- pinned shell kit with two agent kits and a signing kit
                     |-- project kit tools and optional workflow kit
                     |-- host checkout mounted read-only at /run/sandbox/source
                     +-- writable Git clone with a pre-commit hook
@@ -36,13 +36,18 @@ Copier template
 
 1. **Render.** [copier.yml](../copier.yml) selects files in
    [template/](../template/). Go adds tools, checks and Dependabot configuration.
-   The workflow option adds `kits/workflow/`. Copier runs no post-copy commands.
-2. **Create.** On the host, [make sandbox](../template/Makefile.jinja) passes a
-   pinned agent kit and the local kits to Docker Sandboxes. Docker builds
-   the kit images. The agent gets a Git clone of the checked-out commit.
-3. **Work.** The project kit configures Git signing, links the image's tools
-   into the clone and runs the same setup command used on the host. A Git
-   hook runs checks before each commit. The agent runs the full suite before
+   The workflow option adds `kits/workflow/`. The agents answer selects the
+   agent kits in the Makefile. Copier runs no post-copy commands.
+2. **Create.** On the host, [make sandbox](../template/Makefile.jinja) passes
+   Docker's pinned shell kit, two agent kits, its signing kit and the local
+   kits to Docker Sandboxes. The agent kits are Codex and either Claude Code
+   or Pi, chosen when the project is rendered. Docker builds the local kit
+   images.
+   The session opens in a shell on a Git clone of the checked-out commit, and
+   the owner starts an agent from it.
+3. **Work.** Docker's signing kit configures Git signing. The project kit
+   links the image's tools into the clone and runs the same setup command
+   used on the host. A Git hook runs checks before each commit. The agent runs the full suite before
    handing off a branch.
 4. **Review.** `make sandbox-fetch` fetches into `refs/sandboxes/` on the host.
    `make sandbox-review` verifies signatures, scans outgoing history and prints
@@ -55,8 +60,8 @@ Copier template
 
 | Rendered path | Responsibility |
 | --- | --- |
-| `Makefile` | Public commands, sandbox name, agent digest and tool environment |
-| `kits/project/project.yaml` | Network addition, Git identity, signing and install commands |
+| `Makefile` | Public commands, sandbox name, Docker kit digests and tool environment |
+| `kits/project/project.yaml` | Network addition and install command |
 | `kits/project/project.dockerfile` | Tool image built on the host from the kit directory |
 | `kits/project/aqua.yaml` and checksums | Tool versions shared by host, CI and sandbox image |
 | `kits/workflow/` | Optional agent instructions, five skills and four PRD commands |
@@ -77,7 +82,8 @@ Python-based skill scanner. [Aqua tool pins](../template/kits/project/aqua.yaml.
 The root Makefile tests the template. The rendered Makefile checks an
 application. The root reuses the template's hook installer, Python tool
 installer and scanners. Repository-specific tools include Copier and Bats.
-Tests render all four combinations and exercise updates between local tags.
+Tests render all four stack and workflow combinations and both agent
+choices, and exercise updates between local tags.
 
 The [interactive diagram](../planning/scaffolding-boundaries.html) can be
 opened locally. The [research handoff](../planning/scaffolding-reimagine-handoff.md)

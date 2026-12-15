@@ -13,8 +13,9 @@ an already-established private channel.
   secrets outside the project. Docker's default network policy allows outbound
   access and the host builds kit images outside the sandbox proxy.
 - **Credentials.** Owner-only publication depends on withholding GitHub
-  credentials and forwarding only a dedicated signing key. Follow the
-  [signing key setup](README.md#signing-key) and verify the actual forwarded key.
+  credentials. The sandbox can request Git signatures from the keys in your
+  SSH agent. Follow the [signing key setup](README.md#signing-key) and trust
+  only your signing key during review.
 - **Review.** Verify signatures, scan outgoing history and review each patch
   before publishing the exact reviewed commit. CI runs after publication.
 - **CI.** Import `.github/rulesets/main.json` to require the CI jobs on the

@@ -68,10 +68,13 @@ simulate() {
   docker exec "$NAME" chown -R agent:agent /source
   docker exec --user 1000 "$NAME" git clone --quiet /source /home/agent/workspace
 
-  # The install hook: the first command as root, the second as user 1000.
-  run docker exec --user 0 "$NAME" sh -c "$(hook_command 0)"
+  # Signing, as Docker's git-ssh-sign kit sets it up in a real sandbox.
+  run docker exec --user 0 "$NAME" sh -c "git config --system gpg.format ssh &&
+    git config --system gpg.ssh.defaultKeyCommand 'ssh-add -L' &&
+    git config --system commit.gpgsign true"
   assert_success
-  run docker exec --user 1000 --env WORKSPACE_DIR=/home/agent/workspace "$NAME" sh -c "$(hook_command 1)"
+  # The project kit's install hook, as user 1000.
+  run docker exec --user 1000 --env WORKSPACE_DIR=/home/agent/workspace "$NAME" sh -c "$(hook_command 0)"
   assert_success
 
   run docker exec --user 1000 --env WORKSPACE_DIR=/home/agent/workspace "$NAME" \

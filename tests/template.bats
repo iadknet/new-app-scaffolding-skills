@@ -44,11 +44,14 @@ assert_baseline() {
   done
   [ -x kits/project/install-aqua ]
   [ -x kits/project/install-tools ]
-  grep -Fq 'com.docker.sandbox/ssh-agent@1' kits/project/project.yaml
-  grep -Fq 'commit.gpgsign true' kits/project/project.yaml
+  # Docker's kit signs commits; the project kit configures no signing.
+  grep -Eq -- '--kit docker\.io/sbx/git-ssh-sign@sha256:[0-9a-f]{64}$' Makefile
+  run grep -En 'ssh-agent|gpgsign' kits/project/project.yaml
+  assert_failure
   grep -Fq 'make setup' kits/project/project.yaml
   grep -Eq '^FROM [^ ]+@sha256:[0-9a-f]{64} AS build$' kits/project/project.dockerfile
-  grep -Eq '^AGENT_KIT \?= docker\.io/sbx/claude@sha256:[0-9a-f]{64}$' Makefile
+  grep -Eq '^AGENT_KIT \?= docker\.io/sbx/shell@sha256:[0-9a-f]{64}$' Makefile
+  grep -Eq -- '--kit docker\.io/sbx/codex-mixin@sha256:[0-9a-f]{64}$' Makefile
 
   [ "$(tail -n 1 scripts/pre-commit-hook)" = 'exec make --no-print-directory project-precommit' ]
   grep -Fxq 'scripts/skill-check --staged' scripts/project-precommit
@@ -112,7 +115,37 @@ assert_baseline() {
   done
   run make --no-print-directory --dry-run sandbox
   assert_success
-  [[ "$output" = *"--clone --skills off --kit ./kits/project --kit ./kits/workflow "$AGENT_KIT""* ]]
+  [[ "$output" = *"-mixin@sha256:"*" --kit ./kits/project --kit ./kits/workflow \"\$AGENT_KIT\""* ]]
+}
+
+# sandbox_command: the sbx command `make sandbox` would run, on one line.
+sandbox_command() {
+  make --no-print-directory --dry-run sandbox | grep -F 'sbx create'
+}
+
+@test "the default agents are Claude Code and Codex over the shell kit" {
+  render_project "$PROJECT" none false
+  cd "$PROJECT"
+  run sandbox_command
+  assert_success
+  [[ "$output" =~ ^sbx\ create\ --name\ \"\$SANDBOX\"\ --clone\ --skills\ off\ --kit\ docker\.io/sbx/claude-mixin@sha256:[0-9a-f]{64}\ +--kit\ docker\.io/sbx/codex-mixin@sha256:[0-9a-f]{64}\ --kit\ docker\.io/sbx/git-ssh-sign@sha256:[0-9a-f]{64}\ --kit\ \./kits/project\ +\"\$AGENT_KIT\"\ \.$ ]]
+  [[ "$output" != *pi-mixin* ]]
+  grep -Fq 'with `claude` or `codex`' README.md
+  grep -Fq 'Claude Code and Codex' docs/scaffolding.md
+}
+
+@test "agents pi-codex swaps Claude Code for Pi" {
+  render_project "$PROJECT" none false pi-codex
+  cd "$PROJECT"
+  assert_baseline
+  run sandbox_command
+  assert_success
+  [[ "$output" =~ --skills\ off\ --kit\ docker\.io/sbx/pi-mixin@sha256:[0-9a-f]{64}\ +--kit\ docker\.io/sbx/codex-mixin@sha256:[0-9a-f]{64}\ --kit\ docker\.io/sbx/git-ssh-sign@sha256:[0-9a-f]{64}\ --kit\ \./kits/project ]]
+  [[ "$output" != *claude-mixin* ]]
+  grep -Fq 'with `pi` or `codex`' README.md
+  grep -Fq 'Pi and Codex' docs/scaffolding.md
+  run grep -F 'Claude Code uses' README.md
+  assert_failure
 }
 
 @test "stack go adds Go and golangci-lint to the one pin list" {

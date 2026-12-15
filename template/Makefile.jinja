@@ -8,11 +8,22 @@ export AQUA_ENFORCE_CHECKSUM := true
 export AQUA_ENFORCE_REQUIRE_CHECKSUM := true
 export PATH := $(AQUA_ROOT_DIR)/bin:$(PATH)
 
-# The sandbox. AGENT_KIT is Docker's agent kit, pinned by digest and bumped by
-# hand (see the README). SANDBOX is the sandbox's name.
+# The sandbox. AGENT_KIT is Docker's shell kit: the session opens in a shell,
+# with no agent of its own. AGENT_MIXINS are Docker's agent kits laid over it.
+# SIGNING_KIT is Docker's kit that signs commits with a key of the SSH agent
+# on this computer. All are pinned by digest and bumped by hand (see
+# docs/scaffolding.md).
+# SANDBOX is the sandbox's name.
 SANDBOX ?= $(notdir $(CURDIR))
-AGENT_KIT ?= docker.io/sbx/claude@sha256:ebe5a8def04afd68f9bf018017ac79a74ada4f683508b75e1547182724ccfef0
-KITS := --kit ./kits/project $(if $(wildcard kits/workflow),--kit ./kits/workflow)
+AGENT_KIT ?= docker.io/sbx/shell@sha256:b98612d2bcbc19b415bc47bfa7937198f9d0d251e11dcae20e2ef645e8164dbf
+{%- if agents == 'pi-codex' %}
+AGENT_MIXINS := --kit docker.io/sbx/pi-mixin@sha256:d295fc69ea75186c7d86201e1ca67aded6b5a92bd22d06e31383f5d8470c02e5 \
+{%- else %}
+AGENT_MIXINS := --kit docker.io/sbx/claude-mixin@sha256:576298802a54c09b9a83c1c501dac960d16ce3db2d1fbf4e083b4932e0e6ffe8 \
+{%- endif %}
+	--kit docker.io/sbx/codex-mixin@sha256:c3391ffaa17b9d83c65fc050d751a16afa8da0565db7c4f332b5680d3ed4fcd1
+SIGNING_KIT := --kit docker.io/sbx/git-ssh-sign@sha256:4525b226a253a07a230823d6ae627488d0a2d1e9c6170f57821572bf788e701c
+KITS := $(AGENT_MIXINS) $(SIGNING_KIT) --kit ./kits/project $(if $(wildcard kits/workflow),--kit ./kits/workflow)
 # For sandbox-review: the agent's branch, and the branch it is compared with.
 BRANCH ?=
 BASE ?= main
@@ -56,7 +67,7 @@ audit: ## Scan the whole Git history for secrets.
 update-checksums: ## Rewrite kits/project/aqua-checksums.json after a pin in aqua.yaml changed.
 	@aqua update-checksum --prune
 
-sandbox: ## Create this project's sandbox: the pinned agent on its own clone, with the kits.
+sandbox: ## Create this project's sandbox: a shell and the pinned agents on their own clone, with the kits.
 	sbx create --name "$$SANDBOX" --clone --skills off $(KITS) "$$AGENT_KIT" .
 	@printf 'Created. Verify the signing key before starting: sbx exec %s ssh-add -l\n' "$$SANDBOX"
 

@@ -5,7 +5,7 @@
 | Command | Evidence |
 | --- | --- |
 | `make quality` | ShellCheck, actionlint, whitespace checks and a check for the current checkout's full path |
-| `make check` | ShellCheck, actionlint, skill scans, policy and PRD tests, four project variants, hook acceptance and rejection, a cold installation, signed history review and a tagged Copier update |
+| `make check` | ShellCheck, actionlint, skill scans, policy and PRD tests, four project variants, both agent choices, hook acceptance and rejection, a cold installation, signed history review and a tagged Copier update |
 | `RUN_SANDBOX_SIMULATION=1 make test-sandbox-simulation` | Real kit image builds, install commands in a disposable Docker container, throwaway SSH signing, hook rejection, Git fetch and review |
 | `RUN_DOCKER_BOOTSTRAP_INTEGRATION=1 make test-docker-integration` | Standalone Docker skill smoke tests and vulnerability gate |
 
@@ -15,8 +15,9 @@ files and unignored new files for the current checkout's full path. This helps
 catch accidental disclosures of usernames and local directory names. [Path check](../template/scripts/local-path-check)
 
 The simulation uses a local SSH agent, a substitute container and a stub for
-`sbx exec`. It cannot verify Docker's kit parser, daemon forwarding, network
-policy, the real clone remote or GitHub enforcement.
+`sbx exec`. It sets up signing itself in place of Docker's signing kit. It
+cannot verify Docker's kit parser, its shell, agent and signing kits, daemon
+forwarding, network policy, the real clone remote or GitHub enforcement.
 
 ## Before a release
 
@@ -24,8 +25,8 @@ Use a disposable project and follow its generated README. Record the OS, Git,
 Docker and sbx versions, template revision and results. Never include tokens,
 private keys or real secrets in the evidence.
 
-1. Verify the dedicated signing socket, the lack of GitHub credentials and
-   the forwarded key from two ordinary host shells. Stop if the key differs.
+1. Verify the lack of GitHub credentials and that the sandbox lists the
+   signing key the checkout trusts. Stop if the key differs.
 2. Check the sandbox starts with the requested kits. Run `make check` in
    the clone. For Go, initialize a module and exercise an actual test.
 3. Commit on a branch, stop the sandbox and fetch. Confirm signature
@@ -48,3 +49,40 @@ an existing sign-in, and `/exit` returned to the host shell.
 
 Versions used were macOS 27.2.1 on Apple silicon, Git 2.54.0, Copier 9.19.1,
 Docker Engine 29.10.1, Docker Sandboxes 0.56.0, and Claude Code 2.1.346.
+
+## Shell and agent kit test
+
+On December 14, 2026, two projects were rendered from the working tree with
+the workflow kit, one per `agents` answer. For each, the generated
+`make sandbox` created a clone-mode sandbox on Docker's shell kit. The
+project kit's setup ran, both agents and the PRD commands were on the shell's
+path, and the workflow kit's context was in each agent's instruction file.
+`sbx run --name` opened bash in the clone. The workflow skills and a passing
+`make check` in the clone were seen in earlier sandboxes created by hand with
+the same kits.
+
+Docker's kits set Claude Code and Codex to run without permission prompts and
+Pi to trust the project. Docker Sandboxes refused the Claude Code and Pi kits
+together because both declare the Anthropic credential.
+
+Without a terminal, `sbx create` injected no credentials and the agents were
+signed out. With a terminal it asked to approve them, with "No" as the default
+answer. After "Approve all", Claude Code and Pi each answered a prompt from
+inside their sandbox, and creating a sandbox with the same kits again did not
+ask. Codex was refused with a 401 in both sandboxes and in one created from
+Docker's own Codex kit, so the stored OpenAI sign-in was at fault. No Codex
+session was tested.
+
+Versions used were Docker Sandboxes 0.56.0, Claude Code 2.1.346, Codex CLI
+0.177.4 and Pi 1.10.0.
+
+## Signing kit test
+
+On December 14, 2026, a project rendered from the working tree was created
+with `make sandbox`, with Docker's `git-ssh-sign` kit 1.0.4 in place of the
+project kit's own signing commands. A throwaway key was loaded into the macOS
+SSH agent. The sandbox listed that key, its clone had the `origin` remote the
+kit needs to sign, and a commit there ran the pre-commit hook and was signed.
+On the host, `make sandbox-fetch` and `make sandbox-review` verified the
+commit against the key the checkout trusted. No run tested a key the checkout
+did not trust, an agent holding several keys or 1Password's agent.

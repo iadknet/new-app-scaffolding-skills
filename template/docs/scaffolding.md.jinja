@@ -5,27 +5,33 @@ for the risks to check before letting the agent work.
 
 ## Sandbox setup
 
-Docker builds the local kit images on your computer. The project kit sets up
-Git signing, links the tools from the image into the sandbox clone and runs
-`make setup`, which installs the pre-commit hook. It adds `api.osv.dev` to
-Docker's default network policy so dependency scans can reach OSV.
+Docker builds the local kit images on your computer. The project kit links
+the tools from the image into the sandbox clone and runs `make setup`, which
+installs the pre-commit hook. It adds `api.osv.dev` to Docker's default
+network policy so dependency scans can reach OSV. Docker's `git-ssh-sign` kit
+sets up commit signing and adds `api.github.com` to the policy.
 
-The Makefile pins the agent kit by image digest. Claude is the tested setup.
-To try Codex or Pi, set `AGENT_KIT` to that kit's digest in the Makefile.
+The sandbox is Docker's shell kit with two agent kits laid over it:
+{{ 'Pi' if agents == 'pi-codex' else 'Claude Code' }} and Codex. The Makefile pins these kits and the signing kit by image digest.
+Claude Code and Pi both manage the Anthropic sign-in, and Docker Sandboxes
+accepts one owner for it, so a sandbox holds one of the two. To switch, change
+the `agents` answer with `copier update` and recreate the sandbox.
 
 ## Signing agent troubleshooting
 
-The README's `SSH_AUTH_SOCK=...` commands select the dedicated SSH agent for
-those commands. The existing SSH agent selection in your shell stays as it is.
-Docker Sandboxes uses its own [machine-wide socket setting](https://docs.docker.com/ai/sandboxes/configuration/settings/)
-when starting or entering a sandbox.
+Docker Sandboxes forwards the SSH agent of the shell that runs `sbx`, unless
+`ssh.agentSocketPath` names a fixed one. The sandbox signs with the first key
+that agent lists.
 
-If the socket already exists, use the README's `ssh-add -l` command to check
-it first. If the socket is unreachable, confirm the old SSH agent has stopped
-before moving the stale socket aside and restarting it. If the sandbox shows a
-missing or different key, recheck the fixed socket setting, the daemon and the
-loaded key. The project kit relies on you to verify the forwarded fingerprint
-and keep GitHub credentials out of the sandbox.
+If a commit fails to sign, run `ssh-add -l` on your computer. Add the key
+again if the agent is empty, as it is after a restart on macOS. Then reopen
+the sandbox from that shell with `sbx stop my-project` and
+`sbx run --name my-project`.
+
+If `make sandbox-review` reports an unverified commit, the sandbox signed with
+a key this checkout does not trust. Compare `sbx exec my-project ssh-add -l`
+with the key in the README's [trust step](../README.md#trust-the-signing-key).
+Keep GitHub credentials out of the sandbox.
 
 ## Existing Git hooks
 
@@ -76,7 +82,7 @@ Other versions are updated by hand.
 | aqua itself and its two checksums | `kits/project/install-aqua` |
 | Skill scanner | `kits/project/install-python.sh` |
 | Base image digest for the tool image | `kits/project/project.dockerfile` |
-| Agent kit image digest | `AGENT_KIT` in `Makefile` |
+| Shell, agent and signing kit image digests | `AGENT_KIT`, `AGENT_MIXINS` and `SIGNING_KIT` in `Makefile`. `sbx kit inspect docker.io/sbx/<kit>` shows the current digest. |
 | zizmor | `version:` in `.github/workflows/ci.yml` |
 
 Copier records its template version and project answers in

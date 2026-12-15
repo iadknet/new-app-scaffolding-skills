@@ -1,27 +1,40 @@
+{%- set first_agent = 'Pi' if agents == 'pi-codex' else 'Claude Code' -%}
+{%- set first_command = 'pi' if agents == 'pi-codex' else 'claude' -%}
 # {{ project_name }}
 
 Use a [Docker sandbox](https://docs.docker.com/ai/sandboxes/) for agent work.
 Review its signed commits on your computer before pushing to GitHub.
 
-[Start Claude Code](#start-claude-code) · [First-time setup](#first-time-setup) · [Fetch and review](#fetch-and-review) · [Open a pull request](#open-a-pull-request)
+[Start an agent](#start-an-agent) · [First-time setup](#first-time-setup) · [Fetch and review](#fetch-and-review) · [Open a pull request](#open-a-pull-request)
 
-## Start Claude Code
+## Start an agent
 
 Run these commands from this project directory on your computer. For a fresh
 checkout or a new computer, see [First-time setup](#first-time-setup).
 
 Create the sandbox once. Replace `my-project` with an unused sandbox name
-and use the same name throughout this guide.
+and use the same name throughout this guide. When Docker Sandboxes asks
+whether to approve the kit's credentials, choose **Approve all**. The default
+answer starts the sandbox with the agents signed out.
 
 ```sh
 make sandbox SANDBOX=my-project
 ```
 
-Open or reopen a Claude Code session.
+Open or reopen a shell in the sandbox's clone.
 
 ```sh
 sbx run --name my-project
 ```
+
+Start an agent from that shell with `{{ first_command }}` or `codex`.
+{%- if agents == 'pi-codex' %} Docker's kits
+set Pi to trust the project and Codex to run without permission prompts.
+{%- else %} Both run
+without permission prompts, as Docker's kits configure them.
+{%- endif %}
+Leave an agent to return to the shell, and `exit` the shell to return to your
+computer.
 
 ## First-time setup
 
@@ -44,48 +57,58 @@ git init -b main && git add -A && git commit -m "chore: scaffold project"
 
 ### Signing key
 
-Set up the signing agent once per computer. Reuse it if Docker Sandboxes
-already points to it and the signing key is loaded.
+The sandbox signs commits with a key from the SSH agent on your computer. The
+private key stays there. Docker's signing kit asks the agent for Git
+signatures only.
 
-Keep the dedicated signing key outside the checkout. Skip key generation
-if you already have a signing-only key, and skip starting the agent if it
-is already running. Use your key and socket paths in the commands.
+Load a signing key into your SSH agent and check that the agent lists it. Skip
+key generation if you already have a key. On macOS the agent starts empty
+after a restart, so add the key again then.
 
 ```sh
-mkdir -p ~/.ssh
 ssh-keygen -t ed25519 -f ~/.ssh/sandbox-signing
-sock="$HOME/.ssh/sandbox-signing.sock"
-ssh-agent -a "$sock" -s
-SSH_AUTH_SOCK="$sock" ssh-add "$HOME/.ssh/sandbox-signing"
-SSH_AUTH_SOCK="$sock" ssh-add -l
-ssh-keygen -lf "$HOME/.ssh/sandbox-signing.pub"
+ssh-add ~/.ssh/sandbox-signing
+ssh-add -l
 ```
 
-The agent should list only the signing key, with the same fingerprint as the
-public key. The socket setting applies to **every sandbox on this machine**.
-Finish other sandbox sessions before changing it and restarting the daemon.
-[Signing agent troubleshooting](docs/scaffolding.md#signing-agent-troubleshooting)
+The sandbox can request signatures from every key the agent holds, and signs
+with the first one listed. 1Password users can set `ssh.agentSocketPath` to
+1Password's agent socket instead of loading a key. [Docker Sandboxes settings](https://docs.docker.com/ai/sandboxes/configuration/settings/)
 
-```sh
-sbx settings set ssh.agentSocketPath "$sock" && sbx daemon restart
-```
-
-When setting up signing for the first time, [create the sandbox](#start-claude-code)
-and confirm it lists only the dedicated key before opening a session.
+After you [create the sandbox](#start-an-agent), confirm it lists your key
+before opening a session.
 
 ```sh
 sbx exec my-project ssh-add -l
 ```
 
-### Claude sign-in
+### Agent sign-in
 
-Docker Sandboxes reuses an existing Claude sign-in it manages on your computer.
-If you use a Claude subscription and need to sign in, enter `/login` in Claude
-Code. If you use an Anthropic API key, set it from your computer before opening
-the session. [Claude authentication](https://docs.docker.com/ai/sandboxes/agents/claude-code/#authentication)
+Docker Sandboxes keeps its own Anthropic and OpenAI sign-ins on your computer
+and gives them to a sandbox once you approve them while creating it. It does
+not read the sign-in of a Codex or Claude Code installed on your computer.
+{{ first_agent }} uses the Anthropic sign-in and Codex the OpenAI one. List what is
+stored.
 
 ```sh
-sbx secret set anthropic --sandbox my-project
+sbx secret ls
+```
+
+Sign in to ChatGPT for Codex from your computer, before creating the sandbox.
+
+```sh
+sbx secret set openai --oauth
+```
+{%- if agents != 'pi-codex' %}
+
+For a Claude subscription, enter `/login` in Claude Code in the sandbox.
+{%- endif %}
+
+To use API keys instead, store them from your computer.
+
+```sh
+sbx secret set anthropic
+sbx secret set openai
 ```
 {%- if stack == 'go' or workflow_kit %}
 
@@ -166,9 +189,9 @@ gh api --method POST 'repos/{owner}/{repo}/rulesets' --input .github/rulesets/ma
 ## Fetch and review
 
 For your first pull request, complete the [pull request setup](#prepare-your-first-pull-request).
-Have the agent run `make check` and commit its work. Type `/exit` in Claude
-Code, then fetch the current GitHub base and sandbox branches from the project
-directory on your computer. Fetch work you want to keep before removing the sandbox.
+Have the agent run `make check` and commit its work. Leave the agent and the
+sandbox shell, then fetch the current GitHub base and sandbox branches from the
+project directory on your computer. Fetch work you want to keep before removing the sandbox.
 
 ```sh
 git fetch origin && make sandbox-fetch SANDBOX=my-project

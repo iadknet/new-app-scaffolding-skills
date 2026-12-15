@@ -25,3 +25,14 @@ workflow_kit:
     Yes adds tools to write and review plans and review the finished work.
     No lets you give the agent tasks directly.
   default: false
+
+agents:
+  type: str
+  help: |-
+    Which coding agents should the sandbox include?
+    Claude Code and Pi both manage the Anthropic sign-in, and Docker Sandboxes
+    accepts one of them per sandbox.
+  choices:
+    "Claude Code and Codex": claude-codex
+    "Pi and Codex": pi-codex
+  default: claude-codex

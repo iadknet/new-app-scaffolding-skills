@@ -2,7 +2,7 @@
 schemaVersion: "3"
 kind: mixin
 displayName: {{ (project_name ~ " project kit") | tojson }}
-description: Pinned tools from the kit image, make setup in the clone, and signed commits
+description: Pinned tools from the kit image and make setup in the clone
 
 capabilities:
   # Docker's default policy lacks this host; `make check` needs it for OSV-Scanner.
@@ -12,28 +12,12 @@ capabilities:
         allow:
           - api.osv.dev
 
-  - type: com.docker.sandbox/git-identity@1
-    optional: true
-    description: Attribute commits to the user's Git identity
-
-  # Required on purpose: without an SSH agent sbx refuses to create the
-  # sandbox, so it never commits unsigned without notice.
-  - type: com.docker.sandbox/ssh-agent@1
-    description: Sign Git commits with the forwarded signing-only key
-    config:
-      phase: runtime
-      unrestricted: false
-      sign: [git]
+  # Commit signing and the Git identity come from Docker's git-ssh-sign kit,
+  # which the Makefile adds to the sandbox.
 
   - type: com.docker.sandbox/lifecycle@1
     config:
       install:
-        - command: |
-            set -eu
-            git config --system gpg.format ssh
-            git config --system gpg.ssh.defaultKeyCommand 'ssh-add -L'
-            git config --system commit.gpgsign true
-          description: Sign every commit through the forwarded SSH agent
         - command: |
             set -eu
             cd "$WORKSPACE_DIR"

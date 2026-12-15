@@ -10,7 +10,8 @@ pushing to GitHub.
 [Copier](https://copier.readthedocs.io/) generates the sandbox configuration,
 pinned tools, a pre-commit hook, commit review commands, and GitHub Actions checks
 with a ruleset you can import. Choose a language-neutral project or add Go
-support. Either choice can include an optional planning workflow.
+support. Either choice can include an optional planning workflow. The sandbox
+opens in a shell with Codex and either Claude Code or Pi installed.
 
 [Create a project](#create-a-project) · [Make commands](#make-commands) · [Architecture](#architecture) · [Security practices and tools](#security-practices-and-tools) · [Repository layout](#repository-layout)
 
@@ -41,8 +42,9 @@ Run these commands from the parent directory where you want to create
 copier copy --vcs-ref main gh:iadknet/new-app-scaffolding-skills my-project && cd my-project
 ```
 
-Accept the defaults for a language-neutral project, or select Go or the
-optional planning workflow at the prompts.
+Accept the defaults for a language-neutral project with Claude Code and Codex,
+or select Go, the optional planning workflow, or Pi in place of Claude Code at
+the prompts.
 
 ### 3. Make the initial commit
 
@@ -53,18 +55,20 @@ on your computer. The sandbox can read even ignored files there.
 git init -b main && git add -A && git commit -m "chore: scaffold project"
 ```
 
-### 4. Create the sandbox and start Claude Code
+### 4. Create the sandbox and start an agent
 
-Reuse your dedicated SSH signing agent. For first-time setup, see **Signing
-key** in `my-project/README.md`. [README template](template/README.md.jinja)
+Load your signing key into your SSH agent first. For first-time setup, see
+**Signing key** in `my-project/README.md`. [README template](template/README.md.jinja)
 
 Create the sandbox once. Use an unused name in place of `my-project` if needed.
+Choose **Approve all** when Docker Sandboxes asks about the kit's credentials,
+so the agents start signed in.
 
 ```sh
 make sandbox SANDBOX=my-project
 ```
 
-Open a Claude Code session with the same name.
+Open a shell in the sandbox with the same name, then start `claude` or `codex`.
 
 ```sh
 sbx run --name my-project
@@ -73,8 +77,8 @@ sbx run --name my-project
 ## Architecture
 
 The generated project owns its tools, sandbox definitions and GitHub workflows.
-The project kit supplies the tools and sets up Git signing and the pre-commit
-hook in the sandbox. The optional workflow kit adds skills and commands for
+The project kit supplies the tools and sets up the pre-commit hook in the
+sandbox. Docker's signing kit sets up signed commits. The optional workflow kit adds skills and commands for
 planning, reviewing and archiving work.
 
 ```text
@@ -88,9 +92,10 @@ Generated project on your computer
   |-- kits/workflow/        Optional PRD skills and commands
   |-- .github/              CI, Dependabot and a ruleset
   |
-  | make sandbox (pinned Claude agent kit + local kits)
+  | make sandbox (pinned shell and agent kits + local kits)
   v
 Docker sandbox
+  |-- Shell with two agents Claude Code or Pi, and Codex
   |-- Writable Git clone    Agent edits, tests and commits here
   `-- Original checkout     /run/sandbox/source (read-only)
 ```
@@ -123,12 +128,13 @@ to change the generated project.
   can still read ignored files, uncommitted changes and Git configuration from
   the checkout on your computer. Keep secrets outside the checkout. [Docker clone mode](https://docs.docker.com/ai/sandboxes/usage/#clone-mode)
 - **Network policy** allows outbound access under Docker's policy. The project
-  kit adds `api.osv.dev` for dependency scans. Kit images build on your computer
+  kit adds `api.osv.dev` for dependency scans and Docker's signing kit adds
+  `api.github.com`. Kit images build on your computer
   outside the sandbox proxy, so review kit changes before building them. [Network and sandbox details](docs/security-model.md#sandboxing-and-network-access)
-- **OpenSSH and Git signing.** Docker forwards access to a dedicated SSH agent
-  for signing commits. The private key stays on your computer. Verify that the
-  sandbox sees only the signing key before starting the coding agent. Keep
-  GitHub credentials on your computer so you control publication. [Signing and credential setup](docs/security-model.md#signing-and-credentials)
+- **OpenSSH and Git signing.** Docker's `git-ssh-sign` kit signs commits
+  through the SSH agent on your computer. The private key stays there. Review
+  accepts only commits signed by the key your checkout trusts. Keep GitHub
+  credentials on your computer so you control publication. [Signing and credential setup](docs/security-model.md#signing-and-credentials)
 
 ### Pre-commit hook
 
@@ -202,8 +208,8 @@ on the plan and repository visibility. [CI workflow](template/.github/workflows/
 - **Skill scanner.** **uv** installs a pinned Cisco AI Skill Scanner release
   and resolves its dependencies at install time with a seven-day cutoff.
   [Scanner installer](template/kits/project/install-python.sh)
-- **Container images and workflow actions.** The Claude agent kit and the
-  project kit's base image are pinned by digest. GitHub Actions are pinned to
+- **Container images and workflow actions.** Docker's shell, agent and signing
+  kits and the project kit's base image are pinned by digest. GitHub Actions are pinned to
   full commit SHAs. **Dependabot** proposes action updates with a seven-day
   cooldown. [Dependabot configuration](template/.github/dependabot.yml.jinja)
 
@@ -221,7 +227,7 @@ owner setup, and [Verification](docs/verification.md) for test coverage.
 | `make check` | Your computer or the sandbox | Checks repository policy, dependencies, shell scripts, workflows, local paths and skills. The Go option adds formatting, lint and tests once the module has packages. |
 | `make project-precommit` | Your computer or the sandbox | Runs the Git pre-commit checks, including local paths and staged secret and skill scans. |
 | `make audit` | Your computer, the sandbox or CI | Scans Git history for secrets with Gitleaks. |
-| `make sandbox` | Your computer | Builds the local kits and creates a named clone-mode sandbox. Start the agent separately with `sbx run --name "$SANDBOX"`. |
+| `make sandbox` | Your computer | Builds the local kits and creates a named clone-mode sandbox. Open its shell separately with `sbx run --name "$SANDBOX"` and start an agent there. |
 | `make sandbox-fetch` | Your computer | Fetches and lists sandbox branches without checking them out. Reuse the name from `make sandbox`. |
 | `make sandbox-review BASE=origin/main BRANCH=docs/project-description` | Your computer | Verifies outgoing signatures, scans outgoing history and shows the patches and exact commit to review. Use the generated README’s branch prompt to enter a name from the agent. |
 | `make update-checksums` | Your computer | Regenerates the aqua checksum file after you change a tool pin. |
@@ -250,7 +256,7 @@ owner setup, and [Verification](docs/verification.md) for test coverage.
 | --- | --- |
 | [`copier.yml`](copier.yml) and [`template/`](template/) | Copier prompts and the files it renders into a new project. |
 | [`template/Makefile.jinja`](template/Makefile.jinja) and [`template/scripts/`](template/scripts/) | Generated commands for setup, checks and reviewing sandbox branches. |
-| [`template/kits/project/`](template/kits/project/) | Tool pins and checksums, the Dockerfile, and the sandbox signing and setup configuration. |
+| [`template/kits/project/`](template/kits/project/) | Tool pins and checksums, the Dockerfile, and the sandbox setup configuration. |
 | [Optional kit in `template/kits/`](template/kits/) | Planning and review skills plus PRD commands. Copier renders it as `kits/workflow/` when enabled. |
 | [`template/.github/`](template/.github/) | The generated CI workflow, Dependabot settings and the ruleset to import. |
 | [`skills/`](skills/) | Standalone Docker and Go skills for existing projects. |

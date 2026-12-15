@@ -3,7 +3,7 @@
 [Overview](../README.md) · [Architecture](architecture.md) · [Verification](verification.md)
 
 Treat the coding agent and every fetched branch as untrusted. The owner
-controls the host checkout, signing agent, GitHub credentials and repository
+controls the host checkout, SSH agent, GitHub credentials and repository
 settings. The generated README contains the setup procedure.
 
 ## Sandboxing and network access
@@ -15,13 +15,13 @@ own Git clone. Docker also mounts the host checkout read-only at
 and Git configuration. Keep secrets and private work outside that directory.
 
 The project kit adds `api.osv.dev` to Docker's default network policy for
-dependency scans. Outbound access remains available. Docker builds kit images
+dependency scans, and Docker's signing kit adds `api.github.com`. Outbound access remains available. Docker builds kit images
 on the host outside the sandbox proxy, so review kit changes before creation.
 
 ## Supply-chain security
 
-- **Pin images and tools.** The agent kit and tool image's base use image
-  digests. Host setup, the sandbox build and CI share the aqua tool versions
+- **Pin images and tools.** Docker's shell, agent and signing kits and the
+  tool image's base use image digests. Host setup, the sandbox build and CI share the aqua tool versions
   and committed checksums. aqua verifies release attestations where the registry
   defines them. The aqua installer also checks the downloaded archive's checksum.
 - **Review dependency updates.** For Node and Python dependency roots, the
@@ -40,15 +40,25 @@ on the host outside the sandbox proxy, so review kit changes before creation.
 
 ## Signing and credentials
 
-The kit [forwards an SSH agent](https://docs.docker.com/ai/sandboxes/configuration/settings/)
-for Git signing. The private key stays on the host. Use a dedicated key
-registered only for signing and verify the forwarded fingerprint before
-starting the agent. A valid signature confirms which key signed the commit.
-The owner still reviews the patch.
+Docker's `git-ssh-sign` kit signs commits through the host's
+[forwarded SSH agent](https://docs.docker.com/ai/sandboxes/configuration/settings/).
+The private key stays on the host. The kit requests the agent for Git
+signatures only, and the sandbox can request them from every key the agent
+holds. Docker Sandboxes forwards the agent of the shell that runs `sbx`, and
+creates a sandbox even when that agent holds no key.
+
+The check is on the host. Each checkout trusts one signing key, and
+`make sandbox-review` rejects a commit signed by any other key or by none. A
+valid signature confirms which key signed the commit. The owner still reviews
+the patch.
 
 The kit requests no GitHub token. The owner keeps publication credentials on
 the host and checks sandbox secrets, credential helpers, remote URLs and SSH
 keys for usable credentials before starting work.
+
+Docker's agent kits request the Anthropic and OpenAI sign-ins stored on the
+host, and the owner approves them when creating the sandbox. Docker's proxy
+adds them to requests for those services. The agents hold placeholder tokens.
 
 ## Scanning and merge controls
 

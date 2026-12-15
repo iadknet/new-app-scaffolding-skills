@@ -38,5 +38,5 @@ render_project() {
   source=$(mktemp -d "$BATS_TEST_TMPDIR/source.XXXXXX")
   cp -R "$root/copier.yml" "$root/template" "$source/"
   "$root/.tools/bin/copier" copy --quiet --defaults \
-    -d stack="$2" -d workflow_kit="$3" "$source" "$1"
+    -d stack="$2" -d workflow_kit="$3" -d agents="${4:-claude-codex}" "$source" "$1"
 }
