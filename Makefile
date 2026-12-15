@@ -37,7 +37,7 @@ skill-check-llm: ## Scan repository skills with a configured LLM on demand.
 check: quality test skill-check ## Run every check: quality, tests and the skill scanner.
 
 test: require-bats ## Render all four answer sets, run each one's make check, and run the unit tests.
-	@$(BATS) tests/rendered-projects.bats tests/template.bats tests/prd-tools.bats tests/policy-check.bats tests/dependency-audit.bats tests/changelog.bats tests/skill-check.bats tests/skill-contracts.bats tests/docker-bootstrap.bats
+	@$(BATS) tests/rendered-projects.bats tests/template.bats tests/prd-tools.bats tests/dependency-audit.bats tests/changelog.bats tests/skill-check.bats tests/skill-contracts.bats tests/docker-bootstrap.bats
 
 test-docker-integration: require-bats ## Opt in with RUN_DOCKER_BOOTSTRAP_INTEGRATION=1 to exercise Docker and Trivy.
 	@$(BATS) tests/docker-bootstrap-integration.bats

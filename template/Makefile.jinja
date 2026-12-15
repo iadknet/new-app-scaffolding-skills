@@ -49,8 +49,7 @@ setup: ## Install every pinned tool into .tools and install the Git pre-commit h
 	@kits/project/install-tools .tools
 	@printf 'Setup complete.\n'
 
-check: ## Run every check: policy, quality, skills, dependencies and the stack's own.
-	@scripts/policy-check
+check: ## Run every check: quality, skills, dependencies and the stack's own.
 	@scripts/quality-check
 	@scripts/skill-check
 	@scripts/dependency-audit

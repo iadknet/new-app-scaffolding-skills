@@ -23,7 +23,7 @@ an already-established private channel.
 - **Pinned tools.** Tool versions live in `kits/project/`. aqua enforces a
   committed checksum for each download and verifies release attestations where
   the registry defines them. GitHub Actions are pinned to full commit SHAs and
-  workflows get read-only permissions; `scripts/policy-check` enforces both.
+  workflows get read-only permissions; the `actions-security` CI job checks both.
 - **Commit hook.** See [Checks](README.md#checks) for hook coverage. The skill
   scanner uses deterministic analysis and blocks HIGH and CRITICAL findings in
   staged skills under `skills/`, `.agents/skills/`, `.claude/skills/` and

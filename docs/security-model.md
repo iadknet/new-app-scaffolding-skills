@@ -33,8 +33,8 @@ on the host outside the sandbox proxy, so review kit changes before creation.
   reason and an expiration date. [Dependency audit](../template/scripts/dependency-audit)
 - **Limit CI permissions.** GitHub Actions are pinned to full commit SHAs. The
   generated workflow uses read-only permissions and disables credential
-  persistence at checkout. `scripts/policy-check` checks action pins and
-  workflow permissions. The `actions-security` job audits workflows with zizmor.
+  persistence at checkout. The `actions-security` job audits action pins and
+  workflow permissions with zizmor.
 
 ## Signing and credentials
 
@@ -62,7 +62,7 @@ adds them to requests for those services. The agents hold placeholder tokens.
 
 | Stage | Checks |
 | --- | --- |
-| Local commit | The Git hook checks policy, dependencies, shell scripts and workflows. It scans staged changes for secrets and staged skills for high or critical findings. |
+| Local commit | The Git hook checks dependencies, shell scripts and workflows. It scans staged changes for secrets and staged skills for high or critical findings. |
 | Host review | `make sandbox-review` verifies each outgoing commit's signature and runs Gitleaks across the outgoing range, including commits later reverted. The owner reviews the patches and pushes the approved commit by ID. |
 | GitHub | CI runs `make check`, audits Git history for secrets and audits workflow security. The supplied ruleset requires `check` and `actions-security` on the default branch after the owner imports it and verifies enforcement. |
 

@@ -143,8 +143,6 @@ install the pinned tools and the Git pre-commit hook. When `make sandbox`
 creates the sandbox, the project kit runs `make setup` inside the sandbox
 clone. Before each commit, the hook runs `make project-precommit`.
 
-- **Repository policy.** Require `AGENTS.md`, enforce dependency policy, and
-  check workflow permissions and action pins.
 - **Known vulnerabilities.** **OSV-Scanner** scans dependencies when it finds a
   supported dependency file.
 - **Script and workflow quality.** **ShellCheck** and **actionlint** check shell
@@ -176,7 +174,7 @@ GitHub checks run after publication.
 
 | Job | What it runs |
 | --- | --- |
-| `check` | `make setup` installs the pinned tools. `make check` runs policy, quality, project skill and dependency checks. For a Go module with packages, it also checks formatting and lint with **golangci-lint** and runs `go test`. `make audit` scans Git history with **Gitleaks**. |
+| `check` | `make setup` installs the pinned tools. `make check` runs quality, project skill and dependency checks. For a Go module with packages, it also checks formatting and lint with **golangci-lint** and runs `go test`. `make audit` scans Git history with **Gitleaks**. |
 | `actions-security` | **zizmor** audits GitHub workflows for security issues. |
 
 The workflow uses read-only permissions and disables credential persistence at
@@ -219,7 +217,7 @@ owner setup, and [Verification](docs/verification.md) for test coverage.
 | --- | --- | --- |
 | `make help` | Your computer or the sandbox | Lists the available project commands. Plain `make` does the same. |
 | `make setup` | Your computer | Installs the pinned tools and Git pre-commit hook. The project kit also runs this command automatically in the sandbox. |
-| `make check` | Your computer or the sandbox | Checks repository policy, dependencies, shell scripts, workflows, local paths and skills. The Go option adds formatting, lint and tests once the module has packages. |
+| `make check` | Your computer or the sandbox | Checks dependencies, shell scripts, workflows, local paths and skills. The Go option adds formatting, lint and tests once the module has packages. |
 | `make project-precommit` | Your computer or the sandbox | Runs the Git pre-commit checks, including local paths and staged secret and skill scans. |
 | `make audit` | Your computer, the sandbox or CI | Scans Git history for secrets with Gitleaks. |
 | `make sandbox` | Your computer | Builds the local kits and creates a named clone-mode sandbox. Open its shell separately with `sbx run --name "$SANDBOX"` and start an agent there. |
