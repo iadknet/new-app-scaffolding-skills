@@ -30,13 +30,26 @@ an already-established private channel.
   sandbox can bypass the hook. Review outgoing
   commits on the host and check CI before merging.
 
+## Development tool policy
+
+`make toolchain-audit` scans the skill scanner's `uv.lock` with OSV-Scanner. It
+blocks on any known vulnerability, on a lock that does not match its manifest,
+and on a scan that did not complete. Setup installs exactly the locked
+versions, from wheels whose SHA-256 the lock records.
+
+Fix a finding with `make update-python-tools` where a fixed release is at least
+seven days old. Otherwise review it and add an entry to
+`kits/project/toolchain-exceptions.toml`. An entry covers one advisory in one
+version of one package, names its owner and lasts at most 30 days. It has no
+effect on the application's dependencies.
+
 ## Dependency policy
 
 - Use HTTPS registries and one authoritative source for each package namespace.
 - Pin direct Git or URL dependencies to immutable commits.
 
 `scripts/dependency-audit` uses OSV-Scanner to block known vulnerabilities in
-supported lockfiles. OSV's online service receives package metadata and file
+supported lockfiles of the application. OSV's online service receives package metadata and file
 hashes, not project source. If an exception is necessary, put an
 `IgnoredVulns` entry in the adjacent `osv-scanner.toml` with its vulnerability
 ID, reason, and `ignoreUntil` date.

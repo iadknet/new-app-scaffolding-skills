@@ -26,8 +26,16 @@ on the host outside the sandbox proxy, so review kit changes before creation.
   defines them. The aqua installer also checks the downloaded archive's checksum.
 - **Review dependency updates.** Dependabot proposes updates after a
   seven-day cooldown. OSV-Scanner checks supported dependency files for known
-  vulnerabilities. The Python skill scanner's own version is pinned. Its
-  dependencies are resolved at install time with a seven-day cutoff.
+  vulnerabilities.
+- **Lock Python tools.** The skill scanner and Copier each have a committed
+  `uv.lock`, resolved with a seven-day cutoff. Setup installs it unchanged from
+  hashed wheels and never builds a source distribution. The managed Python's
+  patch release and build are pinned, and uv checks its SHA-256. The locks cover
+  Apple silicon Macs with macOS 14 or later, and Linux on both architectures.
+- **Audit the tools.** `make toolchain-audit` blocks every known vulnerability
+  in those locks and every scan that did not complete. Exceptions live in one
+  [policy file](../template/kits/project/toolchain-exceptions.toml), each for a
+  single advisory, version and tool, with an owner and at most 30 days. [Audit](../template/scripts/lib/toolchain_audit.py)
 - **Limit vulnerability exceptions.** The dependency audit rejects broad
   package overrides. Each OSV exception must include a vulnerability ID, a
   reason and an expiration date. [Dependency audit](../template/scripts/dependency-audit)
@@ -64,7 +72,7 @@ adds them to requests for those services. The agents hold placeholder tokens.
 
 | Stage | Checks |
 | --- | --- |
-| Local commit | The Git hook checks dependencies, shell scripts and workflows. It scans staged changes for secrets and staged skills for high or critical findings. |
+| Local commit | The Git hook checks dependencies, shell scripts and workflows. It scans staged changes for secrets, staged skills for high or critical findings and the staged tool locks for known vulnerabilities. |
 | Host review | `make sandbox-review` verifies each outgoing commit's signature and runs Gitleaks across the outgoing range, including commits later reverted. The owner reviews the patches and pushes the approved commit by ID. |
 | GitHub | CI runs `make check`, audits Git history for secrets and audits workflow security. The supplied ruleset requires `check` and `actions-security` on the default branch after the owner imports it and verifies enforcement. |
 

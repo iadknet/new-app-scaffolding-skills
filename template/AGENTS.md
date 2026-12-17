@@ -17,6 +17,8 @@ Work only in the clone. Do not read private files from the host source mount.
   `make update-checksums`, commit, and say so in the commit message. Do not
   expect the new version in this sandbox: its tools come from the image it was
   created with, so the change takes effect in a sandbox created afterwards.
+- Do not add to `kits/project/toolchain-exceptions.toml`. Report the finding to
+  the owner, who reviews it and writes the exception.
 - Changes under `kits/`, `.github/`, `scripts/` and the `Makefile` decide what
   runs on the owner's machine and in CI. Keep them small and explain each one
   in its commit message.

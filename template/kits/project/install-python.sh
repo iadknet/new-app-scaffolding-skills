@@ -1,23 +1,25 @@
 #!/bin/sh
 # Shared by the project image, host setup and template development.
-# The caller sets root to the absolute tool directory.
+# The caller sets root to the absolute tool directory and kit to the absolute
+# path of this directory, and has uv on its PATH.
 : "${root:?missing tool directory}"
-skill_scanner_version=2.3.3
+: "${kit:?missing kit directory}"
 
-UV_TOOL_DIR=$root/uv-tools
-UV_TOOL_BIN_DIR=$root/bin
 UV_PYTHON_INSTALL_DIR=$root/uv-python
-export UV_TOOL_DIR UV_TOOL_BIN_DIR UV_PYTHON_INSTALL_DIR
+# The python-build-standalone release of the managed Python that each
+# project's requires-python names. uv checks the download's SHA-256.
+UV_PYTHON_CPYTHON_BUILD=20260901
+export UV_PYTHON_INSTALL_DIR UV_PYTHON_CPYTHON_BUILD
 
-# install_tool COMMAND PACKAGE VERSION
-install_tool() {
-  if [ -x "$root/bin/$1" ] &&
-    LITELLM_LOCAL_MODEL_COST_MAP=True ORT_DISABLE_TELEMETRY=1 "$root/bin/$1" --version 2>/dev/null |
-    grep -Fq "$1 $3"; then
-    printf '%s %s is already installed.\n' "$1" "$3"
-  else
-    uv tool install "$2==$3" --python 3.12 --managed-python --no-progress --exclude-newer '7 days'
-  fi
+# sync_tool COMMAND PROJECT
+# Make the environment in root/python match PROJECT's uv.lock, then link its
+# COMMAND into root/bin. uv resolves nothing here: a missing or stale lock or a
+# wrong hash fails. A matching environment needs no download.
+sync_tool() {
+  UV_PROJECT_ENVIRONMENT=$root/python/$1 \
+    uv sync --locked --managed-python --no-progress --project "$2"
+  mkdir -p "$root/bin"
+  ln -sfn "../python/$1/bin/$1" "$root/bin/$1"
 }
 
-install_tool skill-scanner cisco-ai-skill-scanner "$skill_scanner_version"
+sync_tool skill-scanner "$kit/skill-scanner"

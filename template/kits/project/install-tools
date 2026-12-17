@@ -1,12 +1,12 @@
 #!/bin/sh
 # install-tools TOOLS_ROOT
 # Download every pinned tool into TOOLS_ROOT. The tool pins are this folder:
-# aqua.yaml and its checksum file for the aqua tools, and install-python.sh
+# aqua.yaml and its checksum file for the aqua tools, and skill-scanner/uv.lock
 # for the skill scanner. `make setup` runs this with .tools; the kit's image
 # build runs it with /opt/project-tools.
 set -eu
 
-here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+kit=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 [ $# -eq 1 ] || { printf 'usage: install-tools TOOLS_ROOT\n' >&2; exit 2; }
 mkdir -p "$1"
 root=$(CDPATH='' cd -- "$1" && pwd -P)
@@ -16,7 +16,7 @@ command -v aqua >/dev/null 2>&1 || {
   exit 1
 }
 
-AQUA_CONFIG=$here/aqua.yaml
+AQUA_CONFIG=$kit/aqua.yaml
 AQUA_ROOT_DIR=$root/aqua
 AQUA_ENFORCE_CHECKSUM=true
 AQUA_ENFORCE_REQUIRE_CHECKSUM=true
@@ -26,4 +26,4 @@ PATH=$AQUA_ROOT_DIR/bin:$PATH
 export PATH
 
 # shellcheck source-path=SCRIPTDIR
-. "$here/install-python.sh"
+. "$kit/install-python.sh"

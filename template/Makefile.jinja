@@ -39,20 +39,21 @@ override BRANCH := $(value BRANCH)
 override BASE := $(value BASE)
 export SANDBOX AGENT_KIT BRANCH BASE
 
-.PHONY: help setup check project-precommit audit update-checksums sandbox sandbox-fetch sandbox-review
+.PHONY: help setup check project-precommit audit toolchain-audit update-checksums update-python-tools sandbox sandbox-fetch sandbox-review
 
 help: ## Show the project commands.
-	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 setup: ## Install every pinned tool into .tools and install the Git pre-commit hook.
 	@scripts/install-hook
 	@kits/project/install-tools .tools
 	@printf 'Setup complete.\n'
 
-check: ## Run every check: quality, skills, dependencies and the stack's own.
+check: ## Run every check: quality, skills, dependencies, tools and the stack's own.
 	@scripts/quality-check
 	@scripts/skill-check
 	@scripts/dependency-audit
+	@scripts/toolchain-audit
 {%- if stack == 'go' %}
 	@scripts/go-check
 {%- endif %}
@@ -63,8 +64,15 @@ project-precommit: ## Run the checks of the Git pre-commit hook on the staged ch
 audit: ## Scan the whole Git history for secrets.
 	@scripts/secret-scan history
 
+toolchain-audit: ## Validate and scan the locked dependencies of the development tools.
+	@scripts/toolchain-audit
+
 update-checksums: ## Rewrite kits/project/aqua-checksums.json after a pin in aqua.yaml changed.
 	@aqua update-checksum --prune
+
+update-python-tools: ## Refresh the skill scanner's uv.lock with releases at least seven days old.
+	@UV_PYTHON_INSTALL_DIR="$(CURDIR)/.tools/uv-python" uv lock --upgrade --managed-python --project kits/project/skill-scanner
+	@printf 'Review the uv.lock diff, then run make setup and make check.\n'
 
 sandbox: ## Create this project's sandbox: a shell and the pinned agents on their own clone, with the kits.
 	sbx create --name "$$SANDBOX" --clone --skills off $(KITS) "$$AGENT_KIT" .

@@ -5,9 +5,13 @@
 | Command | Evidence |
 | --- | --- |
 | `make quality` | ShellCheck, actionlint, whitespace checks and a check for the current checkout's full path |
-| `make check` | ShellCheck, actionlint, skill scans, both stacks, both agent choices, hook acceptance and rejection, a cold installation, signed history review and a tagged Copier update |
+| `make check` | ShellCheck, actionlint, skill scans, both stacks, both agent choices, hook acceptance and rejection, a cold installation, refusal of stale or tampered tool locks, the toolchain audit, signed history review and a tagged Copier update |
 | `RUN_SANDBOX_SIMULATION=1 make test-sandbox-simulation` | Real kit image builds, install commands in a disposable Docker container, throwaway SSH signing, hook rejection, Git fetch and review |
 | `RUN_DOCKER_BOOTSTRAP_INTEGRATION=1 make test-docker-integration` | Standalone Docker skill smoke tests and vulnerability gate |
+
+The audit's decisions are tested with canned OSV-Scanner answers in
+`tests/toolchain-audit.bats`. `make check` also queries OSV, so a newly
+published advisory can fail an unchanged revision.
 
 This repository's commit hook and CI run `make quality`. The scaffold and
 generated projects share a path check that searches staged content, tracked

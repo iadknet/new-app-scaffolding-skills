@@ -1,0 +1,13 @@
+# Reviewed exceptions to known vulnerabilities in the development tools.
+# `make toolchain-audit` blocks every finding that has no entry here, and
+# blocks on an entry that is incomplete, expired or more than 30 days long.
+# Exceptions for the application belong in osv-scanner.toml, not here.
+#
+# [[exceptions]]
+# id = "GHSA-xxxx-xxxx-xxxx"     # the advisory, by any ID the audit prints
+# target = "skill-scanner"       # the tool the audit names
+# package = "example"            # the affected component and its version
+# version = "1.2.3"
+# reason = "Why this does not put the project at risk"
+# owner = "Who reviewed it and will remove it"
+# expires = 2026-01-31           # UTC; blocked from this date on

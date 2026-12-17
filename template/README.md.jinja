@@ -12,7 +12,8 @@ Review its signed commits on your computer before pushing to GitHub.
 ### Install tools on your computer
 
 Install Git with SSH signing support, OpenSSH, Make, Docker Desktop, and
-Docker Sandboxes (`sbx`). Start Docker Desktop and sign in with `sbx login`
+Docker Sandboxes (`sbx`). `make setup` supports Linux and Apple silicon Macs
+with macOS 14 or later. Start Docker Desktop and sign in with `sbx login`
 once per computer. [Docker Sandboxes installation](https://docs.docker.com/ai/sandboxes/install/)
 
 Keep secrets outside the checkout. The sandbox can read ignored files and Git
@@ -235,8 +236,9 @@ merging.
 | Command | Coverage |
 | --- | --- |
 | `make setup` | Install pinned tools and the pre-commit hook. |
-| Pre-commit hook (`make project-precommit`) | Dependencies, shell scripts, workflows, local paths, staged secrets and staged skills. |
-| `make check` | Dependencies, shell scripts, workflows, local paths and skills in the working tree{% if stack == 'go' %}, plus Go checks{% endif %}. |
+| Pre-commit hook (`make project-precommit`) | Dependencies, shell scripts, workflows, local paths, and the staged secrets, skills and skill scanner lock. |
+| `make check` | Dependencies, the skill scanner's lock, shell scripts, workflows, local paths and skills in the working tree{% if stack == 'go' %}, plus Go checks{% endif %}. |
+| `make toolchain-audit` | Validate and scan the skill scanner's locked dependencies. |
 | `make audit` | Scan Git history for secrets. |
 
 The local path check looks for the checkout's full path in staged content,

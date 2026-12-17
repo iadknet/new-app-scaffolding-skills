@@ -32,7 +32,8 @@ assert_baseline() {
   for target in setup check project-precommit sandbox sandbox-fetch sandbox-review; do
     grep -Eq "^$target:" Makefile
   done
-  for file in project.yaml project.dockerfile install-aqua install-tools aqua.yaml aqua-checksums.json; do
+  for file in project.yaml project.dockerfile install-aqua install-tools aqua.yaml aqua-checksums.json \
+    skill-scanner/pyproject.toml skill-scanner/uv.lock toolchain-exceptions.toml; do
     assert_file "kits/project/$file"
   done
   [ -x kits/project/install-aqua ]
@@ -48,6 +49,10 @@ assert_baseline() {
 
   [ "$(tail -n 1 scripts/pre-commit-hook)" = 'exec make --no-print-directory project-precommit' ]
   grep -Fxq 'scripts/skill-check --staged' scripts/project-precommit
+  grep -Fxq 'scripts/toolchain-audit --staged' scripts/project-precommit
+  # Copier belongs to the template repository only.
+  [ ! -e tools ]
+  [ -z "$(find . -name uv.lock -not -path './kits/project/skill-scanner/uv.lock')" ]
 
   assert_file .github/workflows/ci.yml
   assert_file .github/dependabot.yml

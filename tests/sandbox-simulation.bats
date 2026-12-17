@@ -31,7 +31,7 @@ teardown() {
 
 # The INDEXth install command of the rendered project kit, as written.
 hook_command() {
-  "$ROOT/.tools/uv-tools/copier/bin/python" "$FIXTURES/sandbox-simulation/hook-command.py" \
+  "$ROOT/.tools/python/copier/bin/python" "$FIXTURES/sandbox-simulation/hook-command.py" \
     "$PROJECT/kits/project/project.yaml" "$1"
 }
 

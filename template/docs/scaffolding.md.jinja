@@ -44,6 +44,9 @@ replace a custom hook or install into a shared hooks directory.
 - `make check` runs OSV-Scanner when it finds a supported dependency lockfile.
   See the [dependency policy](../SECURITY.md#dependency-policy) for OSV coverage
   and exceptions.
+- `make toolchain-audit` checks and scans the skill scanner's lock, and runs as
+  part of `make check`. The commit hook audits the staged lock. See the
+  [development tool policy](../SECURITY.md#development-tool-policy).
 - `make sandbox-review` scans the complete outgoing commit range with Gitleaks,
   including commits whose changes were later reverted. It displays each patch
   and the combined diff. The branch prompt reads pasted text as data. A valid
@@ -65,7 +68,8 @@ Other versions are updated by hand.
 | --- | --- |
 | aqua registry, uv, actionlint, ShellCheck, Gitleaks and OSV-Scanner{% if stack == 'go' %}, plus Go and golangci-lint{% endif %} | `kits/project/aqua.yaml`. Run `make update-checksums` after changing a pin. |
 | aqua itself and its two checksums | `kits/project/install-aqua` |
-| Skill scanner | `kits/project/install-python.sh` |
+| Skill scanner and its managed Python patch release | `kits/project/skill-scanner/pyproject.toml`. Run `make update-python-tools` after changing a pin, or on its own to refresh the transitive dependencies. |
+| Build of the managed Python | `UV_PYTHON_CPYTHON_BUILD` in `kits/project/install-python.sh`. `uv python list --managed-python --output-format json` shows the build in each download URL. |
 | Base image digest for the tool image | `kits/project/project.dockerfile` |
 | Shell, agent and signing kit image digests | `AGENT_KIT`, `AGENT_MIXINS` and `SIGNING_KIT` in `Makefile`. `sbx kit inspect docker.io/sbx/<kit>` shows the current digest. |
 | zizmor | `version:` in `.github/workflows/ci.yml` |

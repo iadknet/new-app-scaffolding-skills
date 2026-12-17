@@ -38,6 +38,14 @@ contents, including untracked local skills. The LLM adds per-skill analysis.
 Cross-skill warnings from the pinned scanner still require manual review.
 See the [scanner's provider guide](https://cisco-ai-defense.github.io/docs/skill-scanner/llm-providers).
 
+## Tool dependencies
+
+`make toolchain-audit` scans the locks of the skill scanner and Copier. Run
+`make update-python-tools` to refresh them, then `make setup` and `make check`.
+A finding without a fixed release needs a reviewed entry in
+[toolchain-exceptions.toml](template/kits/project/toolchain-exceptions.toml),
+which generated projects receive too.
+
 ## Pull requests
 
 - Test observable behavior on Ubuntu and macOS.

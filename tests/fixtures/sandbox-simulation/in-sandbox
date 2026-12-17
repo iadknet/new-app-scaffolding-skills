@@ -25,6 +25,8 @@ git config --global user.name 'Sandbox Agent'
 git config --global user.email agent@example.invalid
 printf 'agent@example.invalid %s\n' "$(cat "$HOME/throwaway-key.pub")" >"$HOME/allowed-signers"
 
+# The image's tools already match the locks, so setup downloads nothing.
+UV_OFFLINE=1 UV_CACHE_DIR=$(mktemp -d) make --no-print-directory setup
 make --no-print-directory check
 
 git checkout -q -b agent/work
