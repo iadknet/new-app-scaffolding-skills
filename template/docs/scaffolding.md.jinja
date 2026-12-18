@@ -8,7 +8,8 @@ for the risks to check before letting the agent work.
 Docker builds the local kit images on your computer. The project kit links
 the tools from the image into the sandbox clone and runs `make setup`, which
 installs the pre-commit hook. It adds `api.osv.dev` to Docker's default
-network policy so dependency scans can reach OSV. Docker's `git-ssh-sign` kit
+network policy so dependency scans can reach OSV{% if stack == 'go' %}, and `go.dev` so the
+toolchain audit can read the list of Go releases{% endif %}. Docker's `git-ssh-sign` kit
 sets up commit signing and adds `api.github.com` to the policy.
 
 The sandbox is Docker's shell kit with two agent kits laid over it:
@@ -44,8 +45,12 @@ replace a custom hook or install into a shared hooks directory.
 - `make check` runs OSV-Scanner when it finds a supported dependency lockfile.
   See the [dependency policy](../SECURITY.md#dependency-policy) for OSV coverage
   and exceptions.
-- `make toolchain-audit` checks and scans the skill scanner's lock, and runs as
-  part of `make check`. The commit hook audits the staged lock. See the
+- `make toolchain-audit` checks and scans the skill scanner's lock and the
+  inventories of the pinned tools, and runs as part of `make check`. The commit
+  hook audits the staged files. It also scans the sandbox images with Trivy
+  and asks OSV about the workflows' actions. Both need `api.osv.dev`. Once a
+  day Trivy downloads its advisory database, about 150 MB, from
+  `mirror.gcr.io` into `.tools/trivy-cache`, where it takes about 2 GB. See the
   [development tool policy](../SECURITY.md#development-tool-policy).
 - `make sandbox-review` scans the complete outgoing commit range with Gitleaks,
   including commits whose changes were later reverted. It displays each patch
@@ -66,13 +71,29 @@ Other versions are updated by hand.
 
 | Pin | Where to update it |
 | --- | --- |
-| aqua registry, uv, actionlint, ShellCheck, Gitleaks and OSV-Scanner{% if stack == 'go' %}, plus Go and golangci-lint{% endif %} | `kits/project/aqua.yaml`. Run `make update-checksums` after changing a pin. |
-| aqua itself and its two checksums | `kits/project/install-aqua` |
+| aqua registry, uv, actionlint, ShellCheck, Gitleaks, OSV-Scanner and Trivy{% if stack == 'go' %}, plus Go and golangci-lint{% endif %} | `kits/project/aqua.yaml`. After changing a pin run `make update-checksums` and `make setup`. A newer uv can drop the pinned Python build: move both Python pins below to a release it lists, and run `make update-python-tools`. |
+| aqua itself and its two checksums | `kits/project/install-aqua`. On Linux the installed aqua must be this version. |
 | Skill scanner and its managed Python patch release | `kits/project/skill-scanner/pyproject.toml`. Run `make update-python-tools` after changing a pin, or on its own to refresh the transitive dependencies. |
 | Build of the managed Python | `UV_PYTHON_CPYTHON_BUILD` in `kits/project/install-python.sh`. `uv python list --managed-python --output-format json` shows the build in each download URL. |
 | Base image digest for the tool image | `kits/project/project.dockerfile` |
 | Shell, agent and signing kit image digests | `AGENT_KIT`, `AGENT_MIXINS` and `SIGNING_KIT` in `Makefile`. `sbx kit inspect docker.io/sbx/<kit>` shows the current digest. |
 | zizmor | `version:` in `.github/workflows/ci.yml` |
+
+The audit derives its data from these pins and commits none of it. The first
+run after a pin changed downloads that tool's release for this computer's
+platform into `.tools/toolchain-cache`, checks it against the committed
+checksum and never runs it, or has Trivy read that image from Docker Hub. The
+package lists and SBOMs are kept in `.tools/inventory`. So that run needs the
+network and takes about a minute for all pins; later runs take a few seconds.
+A new sandbox and a CI run start with an empty folder.
+
+Once a day the audit asks GitHub for each tool's newest release that is at
+least seven days old, and Docker Hub for the newest such build of each image:
+under the pinned tag when the pin has one, and among the version tags
+otherwise. When that is newer than the pin, the audit lists its packages too
+and blocks every finding the upgrade would fix. Remove `.tools/inventory` to
+make the audit start over. Docker Hub allows about 100 anonymous requests an
+hour; a run with an empty folder uses about 20.
 
 Copier records its template version and project answers in
 `.copier-answers.yml`. See [template updates](../README.md#template-updates)

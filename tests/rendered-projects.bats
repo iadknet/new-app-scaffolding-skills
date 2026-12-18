@@ -44,11 +44,25 @@ check_stack() {
   # The skill scanner, not another check, is what refused it.
   [[ "$output" = *"[FAIL] malicious-fixture"* ]]
   [ "$(git rev-list --count HEAD)" -eq 1 ]
+  git reset -q --hard HEAD
+
+  # So is a pinned tool that cannot be scanned and that nobody reviewed.
+  printf '# Nothing is reviewed.\n' >kits/project/toolchain-coverage.toml
+  git add kits/project/toolchain-coverage.toml
+  run git commit -m 'chore: drop the coverage reviews'
+  assert_failure
+  [[ "$output" = *"nothing could be extracted from shellcheck; review it in toolchain-coverage.toml"* ]]
+  [ "$(git rev-list --count HEAD)" -eq 1 ]
+  git reset -q --hard HEAD
 }
 
 @test "stack none: setup, check and the commit hook work" {
   check_stack none
   [ ! -e scripts/go-check ]
+  # The audit's inventories and SBOMs are derived data: none is in the project.
+  [ ! -e kits/project/toolchain ]
+  [ ! -e kits/project/images ]
+  [ -z "$(git status --porcelain)" ]
 }
 
 @test "stack go: setup, check and the commit hook work" {

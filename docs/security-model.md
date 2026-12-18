@@ -15,7 +15,7 @@ own Git clone. Docker also mounts the host checkout read-only at
 and Git configuration. Keep secrets and private work outside that directory.
 
 The project kit adds `api.osv.dev` to Docker's default network policy for
-dependency scans, and Docker's signing kit adds `api.github.com`. Outbound access remains available. Docker builds kit images
+dependency scans, and `go.dev` in a Go project for the list of Go releases, and Docker's signing kit adds `api.github.com`. Outbound access remains available. Docker builds kit images
 on the host outside the sandbox proxy, so review kit changes before creation.
 
 ## Supply-chain security
@@ -32,10 +32,31 @@ on the host outside the sandbox proxy, so review kit changes before creation.
   hashed wheels and never builds a source distribution. The managed Python's
   patch release and build are pinned, and uv checks its SHA-256. The locks cover
   Apple silicon Macs with macOS 14 or later, and Linux on both architectures.
+- **Inventory the executables.** The audit lists the packages built into each
+  pinned Go or Rust tool, from the release artifact for this computer's
+  platform, after checking it against the committed checksum and without
+  running it. The lists are derived data: they are built on first use, kept
+  under `.tools/inventory` and never committed, so there is nothing to forge
+  in a commit.
 - **Audit the tools.** `make toolchain-audit` blocks every known vulnerability
-  in those locks and every scan that did not complete. Exceptions live in one
+  in the Python locks and every scan that did not complete. In an executable it
+  blocks a finding that the newest eligible release fixes and reports the rest,
+  which no upgrade can remove yet. It asks upstream for newer releases once a
+  day, so an unchanged revision can start to fail. ShellCheck and
+  Bats carry no dependency list and are [reported as unscanned](../template/kits/project/toolchain-coverage.toml). Exceptions live in one
   [policy file](../template/kits/project/toolchain-exceptions.toml), each for a
   single advisory, version and tool, with an owner and at most 30 days. [Audit](../template/scripts/lib/toolchain_audit.py)
+- **Inventory and audit the images.** Trivy reads each pinned image from the
+  registry, for this computer's architecture and without Docker, the first
+  time the audit sees its digest. The audit keeps a reduced CycloneDX SBOM and
+  scans it under the rule for executables, with newer builds taken from Docker
+  Hub's tags. An image in which Trivy reads no package must be in the coverage
+  file: the Claude Code, Codex and signing kits are. The project kit's own
+  image holds only the pinned tools and the skill scanner, which are covered
+  above, so it has no SBOM. Nothing covers what an agent kit downloads while
+  Docker builds the sandbox. [Image inventory](../template/scripts/lib/image_inventory.py)
+- **Audit the actions.** The audit refuses a workflow action that is not
+  pinned to a full commit and asks OSV about each pinned commit.
 - **Limit vulnerability exceptions.** The dependency audit rejects broad
   package overrides. Each OSV exception must include a vulnerability ID, a
   reason and an expiration date. [Dependency audit](../template/scripts/dependency-audit)
@@ -72,7 +93,7 @@ adds them to requests for those services. The agents hold placeholder tokens.
 
 | Stage | Checks |
 | --- | --- |
-| Local commit | The Git hook checks dependencies, shell scripts and workflows. It scans staged changes for secrets, staged skills for high or critical findings and the staged tool locks for known vulnerabilities. |
+| Local commit | The Git hook checks dependencies, shell scripts and workflows. It scans staged changes for secrets, staged skills for high or critical findings and the staged tool locks and inventories for known vulnerabilities. |
 | Host review | `make sandbox-review` verifies each outgoing commit's signature and runs Gitleaks across the outgoing range, including commits later reverted. The owner reviews the patches and pushes the approved commit by ID. |
 | GitHub | CI runs `make check`, audits Git history for secrets and audits workflow security. The supplied ruleset requires `check` and `actions-security` on the default branch after the owner imports it and verifies enforcement. |
 

@@ -6,23 +6,43 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/astral-sh/uv/0.12.9/uv-aarch64-apple-darwin.tar.gz",
-      "checksum": "301F72AFAF54060F92DA7016CB0115BD077F43A9C8E39C1D8170A0BAC80FD398",
+      "id": "github_release/github.com/aquasecurity/trivy/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz",
+      "checksum": "C9504E6FF8184B91E8E7266C84AD8538F76347F1E5488E07CB083855883CD9A6",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/astral-sh/uv/0.12.9/uv-aarch64-unknown-linux-musl.tar.gz",
-      "checksum": "7EB9BF48516448C9DB6A9E436D8E747AC9C8A9CAC74717160A29918249B080A6",
+      "id": "github_release/github.com/aquasecurity/trivy/v0.77.0/trivy_0.77.0_Linux-ARM64.tar.gz",
+      "checksum": "FD74C0251B136A68532F1CDBE38C3A52C2DA1B4F11B0B81F643BABFBC36CA595",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/astral-sh/uv/0.12.9/uv-x86_64-apple-darwin.tar.gz",
-      "checksum": "E1CA175824F1056589CE9908F7631879EBC3C36535B5E63DC06510BEB370B4C1",
+      "id": "github_release/github.com/aquasecurity/trivy/v0.77.0/trivy_0.77.0_macOS-64bit.tar.gz",
+      "checksum": "80418B41B3371B2013A28D438F6051E0D430BA6619A71EFB4BCB423B367FDFD7",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/astral-sh/uv/0.12.9/uv-x86_64-unknown-linux-musl.tar.gz",
-      "checksum": "AA4B1F8770910F7C7C543C7ACC980E4270E52E70750C996ACEF813EA1C7C2912",
+      "id": "github_release/github.com/aquasecurity/trivy/v0.77.0/trivy_0.77.0_macOS-ARM64.tar.gz",
+      "checksum": "83A0ED9B360E31C07B9BDFED3DADEA01136F83FBE3B7F6F57112B2AA033783C5",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/astral-sh/uv/0.13.14/uv-aarch64-apple-darwin.tar.gz",
+      "checksum": "698DAAB0890891DB80485B6F400C1952B322C651F0A2A0213CE933DA91E6A368",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/astral-sh/uv/0.13.14/uv-aarch64-unknown-linux-musl.tar.gz",
+      "checksum": "1AB3F15AA9AB8BB856DC183EDD2348E4E0F6EC26733D89E3EBD1DE4F4611C66F",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/astral-sh/uv/0.13.14/uv-x86_64-apple-darwin.tar.gz",
+      "checksum": "6D070845AA31C6733CC1E6E1900FFBBBFBAAD6069A5A52A6CE5F745F179C9C3B",
+      "algorithm": "sha256"
+    },
+    {
+      "id": "github_release/github.com/astral-sh/uv/0.13.14/uv-x86_64-unknown-linux-musl.tar.gz",
+      "checksum": "9D643B9D7195DB774996F9D1EAF6A3CA9E0A48DDED21572014CC0B24EF551C26",
       "algorithm": "sha256"
     },
     {
@@ -46,23 +66,23 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/google/osv-scanner/v2.5.1/osv-scanner_darwin_amd64",
-      "checksum": "9F89BEB6C3D784893CB1CAE0A3D56C529BFE91075418C2F9440C45B79654198B",
+      "id": "github_release/github.com/google/osv-scanner/v2.7.1/osv-scanner_darwin_amd64",
+      "checksum": "B8420D5485BA792626315F1BF9A5A2046E971D38EEA75BF9090C38852DBC3B1B",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/google/osv-scanner/v2.5.1/osv-scanner_darwin_arm64",
-      "checksum": "75C44D6332F892A1E56286F4105A98ED751AE28D215CA0A8B65CC00D84103054",
+      "id": "github_release/github.com/google/osv-scanner/v2.7.1/osv-scanner_darwin_arm64",
+      "checksum": "B22C02877A811C8F78956E8643EFA554932B7378F590D13F8E97D4E9448A29F3",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/google/osv-scanner/v2.5.1/osv-scanner_linux_amd64",
-      "checksum": "F9F25499A2C8CC367B3AF45DF2EA7EECA7FBCCCEAB9C35079968F4B3652194BE",
+      "id": "github_release/github.com/google/osv-scanner/v2.7.1/osv-scanner_linux_amd64",
+      "checksum": "FB7DAB19A8BD9BBE5C3189F09D4B7EE1820C9553A23BAC202648A56EFD2F6EE8",
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/google/osv-scanner/v2.5.1/osv-scanner_linux_arm64",
-      "checksum": "3D0F5AA5A6BAA8EB32BCEF247388E149EF6030A6634CCAE6FA0D62681FB27A6D",
+      "id": "github_release/github.com/google/osv-scanner/v2.7.1/osv-scanner_linux_arm64",
+      "checksum": "983D22FBAD9724514E3FCC6ACC83B5FA64C5FFA6B0D9F510028F22C1B223FF81",
       "algorithm": "sha256"
     },
     {

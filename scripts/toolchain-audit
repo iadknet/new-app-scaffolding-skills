@@ -1,2 +1,2 @@
 #!/bin/sh
-exec template/scripts/toolchain-audit "$@" template/kits/project tools/copier
+exec template/scripts/toolchain-audit "$@" template/kits/project tools/copier .

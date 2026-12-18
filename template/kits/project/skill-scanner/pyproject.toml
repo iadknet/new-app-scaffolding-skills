@@ -5,7 +5,7 @@
 name = "skill-scanner-environment"
 version = "0"
 # The exact managed Python. uv holds the download's URL and SHA-256.
-requires-python = "==3.12.14"
+requires-python = "==3.12.16"
 dependencies = ["cisco-ai-skill-scanner==2.3.3"]
 
 [tool.uv]

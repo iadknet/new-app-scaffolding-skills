@@ -128,7 +128,8 @@ to change the generated project.
   can still read ignored files, uncommitted changes and Git configuration from
   the checkout on your computer. Keep secrets outside the checkout. [Docker clone mode](https://docs.docker.com/ai/sandboxes/usage/#clone-mode)
 - **Network policy** allows outbound access under Docker's policy. The project
-  kit adds `api.osv.dev` for dependency scans and Docker's signing kit adds
+  kit adds `api.osv.dev` for dependency scans, and `go.dev` in a Go project,
+  and Docker's signing kit adds
   `api.github.com`. Kit images build on your computer
   outside the sandbox proxy, so review kit changes before building them. [Network and sandbox details](docs/security-model.md#sandboxing-and-network-access)
 - **OpenSSH and Git signing.** Docker's `git-ssh-sign` kit signs commits
@@ -145,7 +146,7 @@ clone. Before each commit, the hook runs `make project-precommit`.
 
 - **Known vulnerabilities.** **OSV-Scanner** scans dependencies when it finds a
   supported dependency file. The toolchain audit scans the staged lock of the
-  skill scanner.
+  skill scanner and the tools and images that the staged files pin.
 - **Script and workflow quality.** **ShellCheck** and **actionlint** check shell
   scripts and GitHub workflows. `git diff --check` checks both staged and
   unstaged changes for whitespace errors.
@@ -199,13 +200,28 @@ on the plan and repository visibility. [CI workflow](template/.github/workflows/
   **aqua** pins and committed checksums. aqua verifies release attestations
   where its registry defines them. The kit build and CI also verify the aqua
   release archive against a pinned SHA-256 checksum. [Tool pins](template/kits/project/aqua.yaml.jinja)
+- **Dependencies inside the tools.** `make toolchain-audit` lists the packages
+  built into each pinned Go or Rust executable and checks them against OSV. It
+  reads the list from the checksum-verified release the first time it sees a
+  pin and keeps it under `.tools/inventory`; nothing generated is committed. A
+  finding blocks when a newer release of the tool, at least seven days old, no
+  longer has it. Other findings are reported on every run: no upgrade can fix
+  them yet. ShellCheck and Bats cannot be scanned this way and are listed as
+  such. [Coverage limits](template/kits/project/toolchain-coverage.toml)
 - **Skill scanner.** **uv** installs Cisco AI Skill Scanner and its managed
   Python from a committed lock with SHA-256 hashes, from wheels only. Releases
   enter the lock after seven days. `make toolchain-audit` blocks every known
   vulnerability in the lock that has no dated exception. [Scanner lock](template/kits/project/skill-scanner/pyproject.toml) · [Exception policy](template/kits/project/toolchain-exceptions.toml)
 - **Container images and workflow actions.** Docker's shell, agent and signing
-  kits and the project kit's base image are pinned by digest. GitHub Actions are pinned to
-  full commit SHAs. **Dependabot** proposes action updates with a seven-day
+  kits and the project kit's base image are pinned by digest. The first time
+  the audit sees a digest, **Trivy** reads the image from the registry, without
+  Docker, and a CycloneDX SBOM of it is kept under `.tools/inventory`. Later
+  runs scan that SBOM, under the same rule as the tools: a finding blocks when
+  a newer build of the image, at least seven days old, no longer has it. The
+  Claude Code, Codex and signing kits hold no package Trivy can
+  read and are listed as unscanned. GitHub Actions are pinned to full commit
+  SHAs; the audit refuses any other reference and blocks a commit with a known
+  advisory. **Dependabot** proposes action updates with a seven-day
   cooldown. [Dependabot configuration](template/.github/dependabot.yml.jinja)
 
 See the [Security model](docs/security-model.md) for which controls depend on
@@ -225,7 +241,7 @@ owner setup, and [Verification](docs/verification.md) for test coverage.
 | `make sandbox` | Your computer | Builds the local kits and creates a named clone-mode sandbox. Open its shell separately with `sbx run --name "$SANDBOX"` and start an agent there. |
 | `make sandbox-fetch` | Your computer | Fetches and lists sandbox branches without checking them out. Reuse the name from `make sandbox`. |
 | `make sandbox-review BASE=origin/main BRANCH=docs/project-description` | Your computer | Verifies outgoing signatures, scans outgoing history and shows the patches and exact commit to review. Use the generated README’s branch prompt to enter a name from the agent. |
-| `make toolchain-audit` | Your computer or the sandbox | Validates and scans the skill scanner's locked dependencies. |
+| `make toolchain-audit` | Your computer or the sandbox | Validates and scans the dependencies of the pinned tools, the skill scanner, the sandbox images and the workflow actions. |
 | `make update-checksums` | Your computer | Regenerates the aqua checksum file after you change a tool pin. |
 | `make update-python-tools` | Your computer | Refreshes the skill scanner's lock with releases at least seven days old. |
 
@@ -240,7 +256,7 @@ owner setup, and [Verification](docs/verification.md) for test coverage.
 | `make quality` | Checks shell scripts, workflows, whitespace and accidental references to the local checkout path. |
 | `make skill-check` | Scans the repository's agent skills. |
 | `make skill-check-llm` | Runs the local skill scan with a configured LLM. |
-| `make toolchain-audit` | Validates and scans the locked dependencies of the skill scanner and Copier. |
+| `make toolchain-audit` | Validates and scans the dependencies of the pinned tools, the skill scanner, Copier, the sandbox images and the workflow actions. |
 | `make update-python-tools` | Refreshes both locks with releases at least seven days old. |
 | `make check` | Runs quality checks, the test suite, the skill scan and the toolchain audit. |
 | `make test` | Tests the template, including rendering and checking both stacks and both agent choices. |

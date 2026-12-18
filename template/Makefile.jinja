@@ -42,7 +42,7 @@ export SANDBOX AGENT_KIT BRANCH BASE
 .PHONY: help setup check project-precommit audit toolchain-audit update-checksums update-python-tools sandbox sandbox-fetch sandbox-review
 
 help: ## Show the project commands.
-	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-27s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 setup: ## Install every pinned tool into .tools and install the Git pre-commit hook.
 	@scripts/install-hook
@@ -64,11 +64,12 @@ project-precommit: ## Run the checks of the Git pre-commit hook on the staged ch
 audit: ## Scan the whole Git history for secrets.
 	@scripts/secret-scan history
 
-toolchain-audit: ## Validate and scan the locked dependencies of the development tools.
+toolchain-audit: ## Validate and scan the dependencies of the development tools.
 	@scripts/toolchain-audit
 
 update-checksums: ## Rewrite kits/project/aqua-checksums.json after a pin in aqua.yaml changed.
 	@aqua update-checksum --prune
+	@printf 'Now run make setup.\n'
 
 update-python-tools: ## Refresh the skill scanner's uv.lock with releases at least seven days old.
 	@UV_PYTHON_INSTALL_DIR="$(CURDIR)/.tools/uv-python" uv lock --upgrade --managed-python --project kits/project/skill-scanner

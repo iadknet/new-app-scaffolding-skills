@@ -1,0 +1,38 @@
+# Pinned tools and images whose dependencies `make toolchain-audit` cannot
+# scan. The audit reports each one on every run. It fails when a tool or image
+# without packages in its inventory is missing here, and when a listed one
+# turns out to have some.
+#
+# OSV-Scanner reads the dependency list that Go and auditable Rust executables
+# carry. Trivy reads the package databases and executables in an image. Review
+# an entry again when its tool or image is upgraded.
+
+[[unsupported]]
+tool = "shellcheck"
+reason = "A Haskell executable carries no dependency list, and the project publishes no SBOM."
+alternative = "aqua checks the release's committed SHA-256. Watch https://github.com/koalaman/shellcheck/security for advisories."
+reviewed = 2026-12-17
+
+[[unsupported]]
+tool = "bats-core"
+reason = "Shell scripts from a source archive with no bundled dependencies, and the project publishes no SBOM."
+alternative = "aqua checks the archive's committed SHA-256. Watch https://github.com/bats-core/bats-core/security for advisories."
+reviewed = 2026-12-17
+
+[[unsupported]]
+tool = "sbx/claude-mixin"
+reason = "Trivy finds no package in it, and the SBOM Docker attaches to it is empty. Its kit installs Claude Code, one vendor executable, when the sandbox is built."
+alternative = "The image is pinned by digest and signed by Docker. Watch https://github.com/anthropics/claude-code/security for advisories."
+reviewed = 2026-12-17
+
+[[unsupported]]
+tool = "sbx/codex-mixin"
+reason = "Trivy finds no package in it, and the SBOM Docker attaches to it is empty. It holds Codex, a Rust executable without a dependency list."
+alternative = "The image is pinned by digest and signed by Docker. Watch https://github.com/openai/codex/security for advisories."
+reviewed = 2026-12-17
+
+[[unsupported]]
+tool = "sbx/git-ssh-sign"
+reason = "It holds one shell script and the kit's definition, and no package."
+alternative = "The image is pinned by digest and signed by Docker. Read the script when the digest changes."
+reviewed = 2026-12-17

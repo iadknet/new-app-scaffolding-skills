@@ -1,8 +1,9 @@
 #!/bin/sh
-# toolchain-audit [--staged] [KIT [TOOL_PROJECT ...]]
-# Validate and scan the locked dependencies of the development tools. KIT holds
-# the skill scanner's project and the exception policy; each TOOL_PROJECT is
-# one more uv project to scan.
+# toolchain-audit [--staged] [KIT [DIRECTORY ...]]
+# Validate and scan the dependencies of the development tools, the sandbox
+# images and the workflow actions. KIT holds the tool pins, the skill scanner's
+# project and the exception policy. Each DIRECTORY is one more uv project or
+# one more folder with an aqua.yaml.
 set -eu
 
 staged=0

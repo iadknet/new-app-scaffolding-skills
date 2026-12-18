@@ -64,6 +64,7 @@ Copier template
 | `kits/project/project.dockerfile` | Tool image built on the host from the kit directory |
 | `kits/project/aqua.yaml` and checksums | Tool versions shared by host, CI and sandbox image |
 | `kits/project/skill-scanner/` | Locked Python environment of the skill scanner |
+| `kits/project/toolchain-coverage.toml` | Reviewed list of tools and images that cannot be scanned |
 | `kits/project/toolchain-exceptions.toml` | Reviewed, dated exceptions for findings in the development tools |
 | `scripts/` | Installation, checks and host review. |
 | `.github/` | CI, dependency updates and ruleset to import |
@@ -72,7 +73,9 @@ Copier template
 
 The project kit uses uv to install the Python-based skill scanner from its own
 locked project into `.tools/python/skill-scanner`, and links the command into
-`.tools/bin`. `scripts/toolchain-audit` runs on that environment's Python. [Aqua tool pins](../template/kits/project/aqua.yaml.jinja) · [Skill scanner project](../template/kits/project/skill-scanner/pyproject.toml) · [Installer](../template/kits/project/install-python.sh)
+`.tools/bin`. `scripts/toolchain-audit` runs on that environment's Python.
+The audit keeps the package lists of the pinned executables and the SBOMs of
+the pinned images in `.tools/inventory`, built on first use and never committed. [Aqua tool pins](../template/kits/project/aqua.yaml.jinja) · [Skill scanner project](../template/kits/project/skill-scanner/pyproject.toml) · [Installer](../template/kits/project/install-python.sh)
 
 ## Maintaining the template
 

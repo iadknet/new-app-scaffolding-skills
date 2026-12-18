@@ -18,7 +18,10 @@ jobs:
           persist-credentials: false
       - run: sudo kits/project/install-aqua /usr/local/bin
       - run: make setup
+      # The audit reads the public release lists; the token only raises their rate limit.
       - run: make check
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: make audit
 
   actions-security:

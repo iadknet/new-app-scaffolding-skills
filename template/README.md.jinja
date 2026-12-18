@@ -236,9 +236,9 @@ merging.
 | Command | Coverage |
 | --- | --- |
 | `make setup` | Install pinned tools and the pre-commit hook. |
-| Pre-commit hook (`make project-precommit`) | Dependencies, shell scripts, workflows, local paths, and the staged secrets, skills and skill scanner lock. |
-| `make check` | Dependencies, the skill scanner's lock, shell scripts, workflows, local paths and skills in the working tree{% if stack == 'go' %}, plus Go checks{% endif %}. |
-| `make toolchain-audit` | Validate and scan the skill scanner's locked dependencies. |
+| Pre-commit hook (`make project-precommit`) | Dependencies, shell scripts, workflows, local paths, and the staged secrets, skills, skill scanner lock, pinned tools and sandbox images. |
+| `make check` | Dependencies, the tools' own dependencies, shell scripts, workflows, local paths and skills in the working tree{% if stack == 'go' %}, plus Go checks{% endif %}. |
+| `make toolchain-audit` | Validate and scan the dependencies of the pinned tools, the skill scanner, the sandbox images and the workflow actions. |
 | `make audit` | Scan Git history for secrets. |
 
 The local path check looks for the checkout's full path in staged content,

@@ -33,7 +33,8 @@ assert_baseline() {
     grep -Eq "^$target:" Makefile
   done
   for file in project.yaml project.dockerfile install-aqua install-tools aqua.yaml aqua-checksums.json \
-    skill-scanner/pyproject.toml skill-scanner/uv.lock toolchain-exceptions.toml; do
+    skill-scanner/pyproject.toml skill-scanner/uv.lock toolchain-exceptions.toml \
+    toolchain-coverage.toml; do
     assert_file "kits/project/$file"
   done
   [ -x kits/project/install-aqua ]
@@ -78,6 +79,7 @@ assert_baseline() {
   grep -Fq 'sbx exec my-project ssh-add -l' README.md
   grep -Fq 'make sandbox-review BASE=origin/main' README.md
   grep -Fq 'make update-checksums' docs/scaffolding.md
+  grep -Fq '.tools/inventory' docs/scaffolding.md
 
   # No Jinja left behind in any rendered file.
   run grep -rnE '\{%|\{\{ ' --exclude-dir=.git --exclude=ci.yml .

@@ -14,9 +14,10 @@ Work only in the clone. Do not read private files from the host source mount.
   one by hand, set this once per shell, from the repository root:
   `export AQUA_CONFIG="$PWD/kits/project/aqua.yaml" AQUA_ROOT_DIR="$PWD/.tools/aqua" PATH="$PWD/.tools/aqua/bin:$PATH"`
 - The tools are pinned in `kits/project/`. To change a pin, edit it there, run
-  `make update-checksums`, commit, and say so in the commit message. Do not
-  expect the new version in this sandbox: its tools come from the image it was
-  created with, so the change takes effect in a sandbox created afterwards.
+  `make update-checksums` and `make setup`, commit, and say so in the commit
+  message. The image this sandbox was created
+  with keeps the old version: a sandbox created afterwards starts with the new
+  one.
 - Do not add to `kits/project/toolchain-exceptions.toml`. Report the finding to
   the owner, who reviews it and writes the exception.
 - Changes under `kits/`, `.github/`, `scripts/` and the `Makefile` decide what

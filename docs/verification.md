@@ -9,8 +9,14 @@
 | `RUN_SANDBOX_SIMULATION=1 make test-sandbox-simulation` | Real kit image builds, install commands in a disposable Docker container, throwaway SSH signing, hook rejection, Git fetch and review |
 | `RUN_DOCKER_BOOTSTRAP_INTEGRATION=1 make test-docker-integration` | Standalone Docker skill smoke tests and vulnerability gate |
 
-The audit's decisions are tested with canned OSV-Scanner answers in
-`tests/toolchain-audit.bats`. `make check` also queries OSV, so a newly
+The audit's decisions are tested with canned OSV-Scanner answers, release
+artifacts and release lists in `tests/toolchain-audit.bats` and
+`tests/toolchain-inventory.bats`. `tests/image-inventory.bats` does the same
+for the image SBOMs and the workflow actions, with a stand-in Trivy and a
+registry made of files. No test runs the pinned Trivy or reads Docker Hub:
+`make check` does, on the real pins, when `.tools/inventory` is empty. Two contract tests there run the pinned
+OSV-Scanner on real executables and packages; keep them when upgrading it.
+`make check` also queries OSV, so a newly
 published advisory can fail an unchanged revision.
 
 This repository's commit hook and CI run `make quality`. The scaffold and
