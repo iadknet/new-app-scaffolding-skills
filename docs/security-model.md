@@ -25,7 +25,7 @@ on the host outside the sandbox proxy, so review kit changes before creation.
   and committed checksums. aqua verifies release attestations where the registry
   defines them. The aqua installer also checks the downloaded archive's checksum.
 - **Review dependency updates.** Dependabot proposes updates after a
-  seven-day cooldown. OSV-Scanner checks supported dependency files for known
+  seven-day cooldown, grouped into one pull request per ecosystem. OSV-Scanner checks supported dependency files for known
   vulnerabilities.
 - **Lock Python tools.** The skill scanner and Copier each have a committed
   `uv.lock`, resolved with a seven-day cutoff. Setup installs it unchanged from

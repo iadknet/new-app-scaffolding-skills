@@ -189,7 +189,7 @@ on the plan and repository visibility. [CI workflow](template/.github/workflows/
 #### Application dependencies
 
 - **Go.** The Go option configures **Dependabot** to propose module updates
-  with a seven-day cooldown.
+  with a seven-day cooldown, grouped into one pull request a week.
 - **Known vulnerabilities.** **OSV-Scanner** checks supported dependency
   files. Each exception needs a vulnerability ID, a reason and an expiration
   date. [OSV exception policy](template/SECURITY.md#dependency-policy)
@@ -222,7 +222,8 @@ on the plan and repository visibility. [CI workflow](template/.github/workflows/
   read and are listed as unscanned. GitHub Actions are pinned to full commit
   SHAs; the audit refuses any other reference and blocks a commit with a known
   advisory. **Dependabot** proposes action updates with a seven-day
-  cooldown. [Dependabot configuration](template/.github/dependabot.yml.jinja)
+  cooldown, grouped into one pull request a week.
+  [Dependabot configuration](template/.github/dependabot.yml.jinja)
 
 See the [Security model](docs/security-model.md) for which controls depend on
 owner setup, and [Verification](docs/verification.md) for test coverage.

@@ -57,6 +57,7 @@ assert_baseline() {
 
   assert_file .github/workflows/ci.yml
   assert_file .github/dependabot.yml
+  grep -Fq 'github-actions:' .github/dependabot.yml
   assert_file .github/rulesets/main.json
   assert_file SECURITY.md
   assert_file AGENTS.md
@@ -137,6 +138,7 @@ sandbox_command() {
   grep -Fq 'name: golang/go@go' kits/project/aqua.yaml
   grep -Fq 'name: golangci/golangci-lint@' kits/project/aqua.yaml
   grep -Fq 'package-ecosystem: gomod' .github/dependabot.yml
+  grep -Fq 'go-modules:' .github/dependabot.yml
   [ -x scripts/go-check ]
   # Unconditional: a missing or non-executable script fails make check.
   grep -Fxq "$(printf '\t@scripts/go-check')" Makefile
