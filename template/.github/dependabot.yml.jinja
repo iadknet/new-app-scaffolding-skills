@@ -7,6 +7,10 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - "*"
 {%- if stack == 'go' %}
   - package-ecosystem: gomod
     directory: /
@@ -15,4 +19,8 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    groups:
+      go-modules:
+        patterns:
+          - "*"
 {%- endif %}

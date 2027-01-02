@@ -1,5 +1,11 @@
 #!/bin/sh
+# dependency-audit [TOOL_PROJECT ...]
+# Scan the application's dependency files. The tool projects hold the locks of
+# the development tools, which scripts/toolchain-audit scans: they are left out
+# here, so a tool lock neither starts an application scan nor appears in one.
 set -eu
+
+[ "$#" -gt 0 ] || set -- kits/project/skill-scanner
 
 fail() {
   printf 'dependency-audit: %s\n' "$*" >&2
@@ -22,7 +28,7 @@ find . -type d \( -name .git -o -name .tools \) -prune -o -type f -name osv-scan
   ' "$config" || fail "$config exceptions require id, reason, and ignoreUntil"
 done
 
-has_lockfile() {
+dependency_files() {
   find . \
     -type d \( -name .git -o -name .tools -o -name node_modules \) -prune -o \
     -type f \( \
@@ -30,10 +36,18 @@ has_lockfile() {
       -name uv.lock -o -name poetry.lock -o -name Pipfile.lock -o -name pylock.toml -o \
       -name Cargo.lock -o -name Gemfile.lock -o -name composer.lock -o -name go.mod -o \
       -name mix.lock -o -name pubspec.lock \
-    \) -print -quit | grep -q .
+    \) -print
 }
 
-if ! has_lockfile; then
+has_lockfile() {
+  files=$(dependency_files)
+  for project do
+    files=$(printf '%s\n' "$files" | grep -Fvx -e "./$project/uv.lock" || :)
+  done
+  [ -n "$files" ]
+}
+
+if ! has_lockfile "$@"; then
   printf 'dependency-audit: no supported dependency lockfiles found; skipping.\n'
   exit 0
 fi
@@ -44,4 +58,8 @@ if [ ! -x "$scanner" ]; then
   exit 1
 fi
 
-osv-scanner scan source --recursive .
+for project do
+  set -- "$@" --experimental-exclude "$project"
+  shift
+done
+osv-scanner scan source --recursive "$@" .

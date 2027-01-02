@@ -5,9 +5,9 @@
 # build and CI both run it; bump the version and both checksums together.
 set -eu
 
-version=v2.62.3
-sha256_arm64=a6b485fc465cd9317a2d8421bd145d4364606690fa49840347eca9ec84223fa9
-sha256_amd64=89cb081adb19e425b1dca6b16d912c349a43535ce88d8713050738c9263618d0
+version=v2.66.7
+sha256_arm64=cdc2dafc131a7166d900597116b93be5602a57772e87708fada24dace6682b61
+sha256_amd64=3b0b97bf537eb3d538687b9817af1c58bed8d7ccbf61bf97d5ab62884185aef4
 
 [ $# -eq 1 ] || { printf 'usage: install-aqua BIN_DIR\n' >&2; exit 2; }
 [ "$(uname -s)" = Linux ] || { printf 'install-aqua: Linux only; on a Mac run: brew install aqua\n' >&2; exit 1; }

@@ -5,12 +5,16 @@ displayName: {{ (project_name ~ " project kit") | tojson }}
 description: Pinned tools from the kit image and make setup in the clone
 
 capabilities:
-  # Docker's default policy lacks this host; `make check` needs it for OSV-Scanner.
+  # Docker's default policy lacks these hosts. `make check` needs OSV for
+  # OSV-Scanner{% if stack == 'go' %} and go.dev for the list of Go releases{% endif %}.
   - type: com.docker.sandbox/network-policy@2
     config:
       runtime:
         allow:
           - api.osv.dev
+{%- if stack == 'go' %}
+          - go.dev
+{%- endif %}
 
   # Commit signing and the Git identity come from Docker's git-ssh-sign kit,
   # which the Makefile adds to the sandbox.

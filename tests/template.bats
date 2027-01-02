@@ -32,7 +32,9 @@ assert_baseline() {
   for target in setup check project-precommit sandbox sandbox-fetch sandbox-review; do
     grep -Eq "^$target:" Makefile
   done
-  for file in project.yaml project.dockerfile install-aqua install-tools aqua.yaml aqua-checksums.json; do
+  for file in project.yaml project.dockerfile install-aqua install-tools aqua.yaml aqua-checksums.json \
+    skill-scanner/pyproject.toml skill-scanner/uv.lock toolchain-exceptions.toml \
+    toolchain-coverage.toml; do
     assert_file "kits/project/$file"
   done
   [ -x kits/project/install-aqua ]
@@ -48,9 +50,14 @@ assert_baseline() {
 
   [ "$(tail -n 1 scripts/pre-commit-hook)" = 'exec make --no-print-directory project-precommit' ]
   grep -Fxq 'scripts/skill-check --staged' scripts/project-precommit
+  grep -Fxq 'scripts/toolchain-audit --staged' scripts/project-precommit
+  # Copier belongs to the template repository only.
+  [ ! -e tools ]
+  [ -z "$(find . -name uv.lock -not -path './kits/project/skill-scanner/uv.lock')" ]
 
   assert_file .github/workflows/ci.yml
   assert_file .github/dependabot.yml
+  grep -Fq 'github-actions:' .github/dependabot.yml
   assert_file .github/rulesets/main.json
   assert_file SECURITY.md
   assert_file AGENTS.md
@@ -73,6 +80,7 @@ assert_baseline() {
   grep -Fq 'sbx exec my-project ssh-add -l' README.md
   grep -Fq 'make sandbox-review BASE=origin/main' README.md
   grep -Fq 'make update-checksums' docs/scaffolding.md
+  grep -Fq '.tools/inventory' docs/scaffolding.md
 
   # No Jinja left behind in any rendered file.
   run grep -rnE '\{%|\{\{ ' --exclude-dir=.git --exclude=ci.yml .
@@ -130,6 +138,7 @@ sandbox_command() {
   grep -Fq 'name: golang/go@go' kits/project/aqua.yaml
   grep -Fq 'name: golangci/golangci-lint@' kits/project/aqua.yaml
   grep -Fq 'package-ecosystem: gomod' .github/dependabot.yml
+  grep -Fq 'go-modules:' .github/dependabot.yml
   [ -x scripts/go-check ]
   # Unconditional: a missing or non-executable script fails make check.
   grep -Fxq "$(printf '\t@scripts/go-check')" Makefile

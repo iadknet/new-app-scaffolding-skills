@@ -63,18 +63,26 @@ Copier template
 | `kits/project/project.yaml` | Network addition and install command |
 | `kits/project/project.dockerfile` | Tool image built on the host from the kit directory |
 | `kits/project/aqua.yaml` and checksums | Tool versions shared by host, CI and sandbox image |
+| `kits/project/skill-scanner/` | Locked Python environment of the skill scanner |
+| `kits/project/toolchain-coverage.toml` | Reviewed list of tools and images that cannot be scanned |
+| `kits/project/toolchain-exceptions.toml` | Reviewed, dated exceptions for findings in the development tools |
 | `scripts/` | Installation, checks and host review. |
 | `.github/` | CI, dependency updates and ruleset to import |
 | `AGENTS.md`, `CLAUDE.md` | Project-specific instructions and the Claude import |
 | `.copier-answers.yml` | Template source, revision and answers for updates |
 
-The project kit uses uv to install the Python-based skill scanner. [Aqua tool pins](../template/kits/project/aqua.yaml.jinja) · [Skill scanner installer](../template/kits/project/install-python.sh)
+The project kit uses uv to install the Python-based skill scanner from its own
+locked project into `.tools/python/skill-scanner`, and links the command into
+`.tools/bin`. `scripts/toolchain-audit` runs on that environment's Python.
+The audit keeps the package lists of the pinned executables and the SBOMs of
+the pinned images in `.tools/inventory`, built on first use and never committed. [Aqua tool pins](../template/kits/project/aqua.yaml.jinja) · [Skill scanner project](../template/kits/project/skill-scanner/pyproject.toml) · [Installer](../template/kits/project/install-python.sh)
 
 ## Maintaining the template
 
 The root Makefile tests the template. The rendered Makefile checks an
 application. The root reuses the template's hook installer, Python tool
-installer and scanners. Repository-specific tools include Copier and Bats.
+installer and scanners. Repository-specific tools include Copier, locked in
+[tools/copier](../tools/copier/pyproject.toml), and Bats.
 Tests render both stacks and both agent
 choices, and exercise updates between local tags.
 

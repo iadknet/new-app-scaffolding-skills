@@ -6,11 +6,12 @@ set -eu
 # The staged scans run first: they need the index Git names for this commit.
 template/scripts/secret-scan staged
 scripts/skill-check --staged
+scripts/toolchain-audit --staged
 
 # Git exports repository-local variables to hooks. Do not let nested test
 # repositories inherit them and accidentally operate on this repository.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
 
-template/scripts/dependency-audit
+template/scripts/dependency-audit template/kits/project/skill-scanner tools/copier
 make --no-print-directory quality
 make --no-print-directory test

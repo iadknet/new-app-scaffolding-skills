@@ -6,12 +6,12 @@ export AQUA_ENFORCE_CHECKSUM := true
 export AQUA_ENFORCE_REQUIRE_CHECKSUM := true
 export PATH := $(AQUA_ROOT_DIR)/bin:$(PATH)
 
-.PHONY: help setup require-bats project-precommit quality skill-check skill-check-llm check test test-docker-integration test-sandbox-simulation
+.PHONY: help setup require-bats project-precommit quality skill-check skill-check-llm toolchain-audit update-python-tools check test test-docker-integration test-sandbox-simulation
 
 BATS := $(AQUA_ROOT_DIR)/bin/bats
 
 help: ## Show development targets.
-	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-27s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 setup: ## Install the pinned tools and the Git pre-commit hook.
 	@template/scripts/install-hook
@@ -34,10 +34,19 @@ skill-check: ## Scan all repository skills for high-severity security findings.
 skill-check-llm: ## Scan repository skills with a configured LLM on demand.
 	@scripts/skill-check --use-llm
 
-check: quality test skill-check ## Run every check: quality, tests and the skill scanner.
+toolchain-audit: ## Validate and scan the dependencies of the pinned tools, the skill scanner and Copier.
+	@scripts/toolchain-audit
+
+update-python-tools: ## Refresh both uv.lock files with releases at least seven days old.
+	@for project in template/kits/project/skill-scanner tools/copier; do \
+		UV_PYTHON_INSTALL_DIR="$(CURDIR)/.tools/uv-python" uv lock --upgrade --managed-python --project "$$project" || exit 1; \
+	done
+	@printf 'Review the uv.lock diffs, then run make setup and make check.\n'
+
+check: quality test skill-check toolchain-audit ## Run every check: quality, tests, the skill scanner and the toolchain audit.
 
 test: require-bats ## Render both stacks, run each one's make check, and run the unit tests.
-	@$(BATS) tests/rendered-projects.bats tests/template.bats tests/dependency-audit.bats tests/skill-check.bats tests/skill-contracts.bats tests/docker-bootstrap.bats
+	@$(BATS) tests/rendered-projects.bats tests/template.bats tests/dependency-audit.bats tests/toolchain-audit.bats tests/toolchain-inventory.bats tests/image-inventory.bats tests/python-tools.bats tests/skill-check.bats tests/skill-contracts.bats tests/docker-bootstrap.bats
 
 test-docker-integration: require-bats ## Opt in with RUN_DOCKER_BOOTSTRAP_INTEGRATION=1 to exercise Docker and Trivy.
 	@$(BATS) tests/docker-bootstrap-integration.bats

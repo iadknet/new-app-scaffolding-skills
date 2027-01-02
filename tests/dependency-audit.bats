@@ -17,6 +17,21 @@ chmod +x "$project/scripts/dependency-audit"
 (cd "$project" && scripts/dependency-audit >/dev/null)
 }
 
+@test "a tool lock alone starts no application scan" {
+mkdir -p "$project/kits/project/skill-scanner"
+touch "$project/kits/project/skill-scanner/uv.lock"
+cd "$project"
+run scripts/dependency-audit
+assert_success
+[[ "$output" = *"no supported dependency lockfiles found"* ]]
+# An application lock of the same name elsewhere still needs the scan.
+mkdir -p app/skill-scanner
+touch app/skill-scanner/uv.lock
+AQUA_ROOT_DIR="$project/.tools/aqua" run scripts/dependency-audit
+assert_failure
+[[ "$output" = *"OSV-Scanner is missing"* ]]
+}
+
 @test "dependency audit requires a scanner for a detected lockfile" {
 touch "$project/package-lock.json"
 if (cd "$project" && AQUA_ROOT_DIR="$project/.tools/aqua" PATH="$project/.tools/aqua/bin:$PATH" scripts/dependency-audit >/dev/null 2>&1); then
@@ -35,7 +50,7 @@ EOF
 chmod +x "$project/.tools/aqua/bin/osv-scanner"
 log=$tmp/invocations
 (cd "$project" && AQUA_ROOT_DIR="$project/.tools/aqua" PATH="$project/.tools/aqua/bin:$PATH" OSV_SCANNER_LOG=$log scripts/dependency-audit)
-grep -Fx 'scan source --recursive .' "$log" >/dev/null || {
+grep -Fx 'scan source --recursive --experimental-exclude kits/project/skill-scanner .' "$log" >/dev/null || {
   printf 'dependency-audit: scanner did not receive the expected source scan command\n' >&2
   exit 1
 }

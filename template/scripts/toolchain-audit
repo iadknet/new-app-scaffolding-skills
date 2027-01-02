@@ -1,0 +1,33 @@
+#!/bin/sh
+# toolchain-audit [--staged] [KIT [DIRECTORY ...]]
+# Validate and scan the dependencies of the development tools, the sandbox
+# images and the workflow actions. KIT holds the tool pins, the skill scanner's
+# project and the exception policy. Each DIRECTORY is one more uv project or
+# one more folder with an aqua.yaml.
+set -eu
+
+staged=0
+if [ "${1:-}" = --staged ]; then
+  staged=1
+  shift
+fi
+[ "$#" -gt 0 ] || set -- kits/project
+
+scripts=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+tools=$PWD/.tools
+python=$tools/python/skill-scanner/bin/python
+if [ ! -x "$python" ]; then
+  printf 'toolchain-audit: the locked Python environment is missing; run make setup\n' >&2
+  exit 1
+fi
+
+# For the commit hook: audit what is staged, not what is on disk.
+source=$PWD
+if [ "$staged" -eq 1 ]; then
+  source=$(mktemp -d)
+  trap 'rm -rf "$source"' EXIT
+  git checkout-index --all --prefix="$source/"
+fi
+
+# -I: no module is imported from the checkout or the user's site directory.
+"$python" -I -B "$scripts/lib/toolchain_audit.py" "$tools" "$source" "$@"
