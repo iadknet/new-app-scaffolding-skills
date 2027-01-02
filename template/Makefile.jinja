@@ -17,7 +17,7 @@ export PATH := $(AQUA_ROOT_DIR)/bin:$(PATH)
 SANDBOX ?= $(notdir $(CURDIR))
 AGENT_KIT ?= docker.io/sbx/shell@sha256:b98612d2bcbc19b415bc47bfa7937198f9d0d251e11dcae20e2ef645e8164dbf
 {%- if agents == 'pi-codex' %}
-AGENT_MIXINS := --kit docker.io/sbx/pi-mixin@sha256:d295fc69ea75186c7d86201e1ca67aded6b5a92bd22d06e31383f5d8470c02e5 \
+AGENT_MIXINS := --kit docker.io/sbx/pi-mixin@sha256:05df0fbc7639c8434997b81aa3f813b98a19169bd80929830d5dce694dfea9a0 \
 {%- else %}
 AGENT_MIXINS := --kit docker.io/sbx/claude-mixin@sha256:576298802a54c09b9a83c1c501dac960d16ce3db2d1fbf4e083b4932e0e6ffe8 \
 {%- endif %}

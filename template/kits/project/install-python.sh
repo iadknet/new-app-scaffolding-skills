@@ -8,7 +8,7 @@
 UV_PYTHON_INSTALL_DIR=$root/uv-python
 # The python-build-standalone release of the managed Python that each
 # project's requires-python names. uv checks the download's SHA-256.
-UV_PYTHON_CPYTHON_BUILD=20261201
+UV_PYTHON_CPYTHON_BUILD=20261215
 export UV_PYTHON_INSTALL_DIR UV_PYTHON_CPYTHON_BUILD
 
 # sync_tool COMMAND PROJECT

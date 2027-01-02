@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - uses: aquaproj/aqua-installer@b8be739961814ee66b9e0d505f4d5de0d2eff047 # v4.1.2
         with:
-          aqua_version: v2.66.1
+          aqua_version: v2.66.7
       - run: make setup
       # The audit reads the public release lists; the token only raises their rate limit.
       - run: make check
@@ -42,7 +42,7 @@ jobs:
           persist-credentials: false
       - uses: aquaproj/aqua-installer@b8be739961814ee66b9e0d505f4d5de0d2eff047 # v4.1.2
         with:
-          aqua_version: v2.66.1
+          aqua_version: v2.66.7
       - run: make setup
       - run: RUN_DOCKER_BOOTSTRAP_INTEGRATION=1 make test-docker-integration
 
@@ -56,7 +56,7 @@ jobs:
           persist-credentials: false
       - uses: aquaproj/aqua-installer@b8be739961814ee66b9e0d505f4d5de0d2eff047 # v4.1.2
         with:
-          aqua_version: v2.66.1
+          aqua_version: v2.66.7
       - run: make setup
       - run: RUN_SANDBOX_SIMULATION=1 make test-sandbox-simulation
 
